@@ -1,0 +1,8 @@
+SQLitePCLRaw（core・provider.e_sqlite3・lib.e_sqlite3・bundle_e_sqlite3、2.1.14）
+  Copyright 2014-2024 SourceGear, LLC
+  ライセンス：Apache License 2.0（全文は Apache-2.0.txt）。
+  NuGet のパッケージに NOTICE のファイルは入っていませんでした（2026-12-15 に確認）。
+
+SQLite（SQLitePCLRaw.lib.e_sqlite3 に入っている e_sqlite3.dll の中身）
+  SQLite はパブリックドメインです。著作権の主張はありません。
+  https://www.sqlite.org/copyright.html

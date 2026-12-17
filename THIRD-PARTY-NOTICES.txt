@@ -1,0 +1,86 @@
+ENJOYPC MOVIES 1.0.0 — 使っているほかのソフトと、そのライセンス
+=====================================================================
+
+ENJOYPC MOVIES 自身は GPL-3.0-or-later です（LICENSE）。
+Copyright (C) 2026 enjoypclife
+
+このアプリには、次のソフトが入っています。それぞれの全文は licenses フォルダーにあります。
+ソースの入手先と SHA-256 は SOURCE.txt にあります。
+
+1. FFmpeg（ffmpeg.exe・ffprobe.exe と、同じフォルダー libs の avcodec-63.dll などの DLL）
+   版　　　：n9.1-36-g6a99270c64（9.1 の枝、2026-12-15 の BtbN の build「win64-gpl-shared-9.1」）
+   ライセンス：GNU GPL v3 以上（--enable-gpl --enable-version3 で作られている。--enable-nonfree は無い）
+   全文　　：licenses\GPL-3.0.txt、licenses\LGPL-2.1.txt、licenses\LGPL-3.0.txt、licenses\FFmpeg-LICENSE.md
+   入手先　：https://ffmpeg.org/ 、https://github.com/FFmpeg/FFmpeg
+   作った人：BtbN（https://github.com/BtbN/FFmpeg-Builds）
+   使い道　：動画の情報を読む・場面の画像を作る（外のプログラムとして起動します）
+   注意　　：この build には x264・x265 などの GPL のライブラリが入っています。
+            入っているライブラリの一覧は、`ffmpeg.exe -version` の configuration の行と、
+            BtbN の作る道具（SOURCE.txt の写し）にあります。各ライブラリのライセンスは、それぞれのものです。
+
+2. mpv の libmpv（libs\libmpv-2.dll）
+   版　　　：mpv v0.42.0-269-gafd386480（コミット afd386480）
+            shinchiro の「mpv-dev-x86_64-20261210-git-afd386480c.7z」
+   ライセンス：GNU GPL v2 以上（mpv 全体。この build は GPL の作りで、GPL だけのライブラリも入っている）
+   全文　　：licenses\GPL-2.0.txt、licenses\mpv-Copyright.txt（mpv の Copyright の文）、licenses\LGPL-2.1.txt
+   入手先　：https://mpv.io/ 、https://github.com/mpv-player/mpv
+   作った人：shinchiro（https://github.com/shinchiro/mpv-winbuild-cmake、タグ 20261210）
+   中の FFmpeg：N-129782-ga08586ab6（GPL。ソースの写しは SOURCE.txt）
+   使い道　：アプリの中で動画を再生する（アプリの中に読み込みます）
+   注意　　：libmpv の中には、ほかにも多くのライブラリ（libass・libplacebo・x264 など）が入っています。
+            それぞれのライブラリのライセンスは、それぞれのものです。作る道具の一覧（SOURCE.txt の写し）に、入れたライブラリが並んでいます。
+            この一覧は、まだ 1 つずつ確かめて書き出してはいません。
+            ----
+            わかった分（2026-12-17。libmpv-2.dll の中の文字と、作る道具 mpv-winbuild-cmake のタグ 20261210 の記録から）：
+            ・DLL の中に、名前や版の文字があったもの（入っているのは確か）：
+              libass（https://github.com/libass/libass）、FreeType（https://github.com/freetype/freetype）、
+              HarfBuzz（https://github.com/harfbuzz/harfbuzz）、LuaJIT 2.1（openresty の luajit2 の枝。https://github.com/openresty/luajit2）、
+              libplacebo（https://github.com/haasn/libplacebo）、Little CMS 2（https://github.com/mm2/Little-CMS）、
+              libjpeg-turbo 3.2.2（https://github.com/libjpeg-turbo/libjpeg-turbo）、libbluray 1.5.2（https://code.videolan.org/videolan/libbluray）、
+              libdvdnav（https://code.videolan.org/videolan/libdvdnav）、uchardet（https://gitlab.freedesktop.org/uchardet/uchardet）、
+              subrandr 1.5.0（https://github.com/afishhh/subrandr）、x264（https://code.videolan.org/videolan/x264）、
+              shaderc（https://github.com/google/shaderc）、SPIRV-Cross（https://github.com/KhronosGroup/SPIRV-Cross）、
+              OpenAL Soft（https://github.com/kcat/openal-soft）
+            ・作る道具の記録には mpv が使うと書いてあるが、DLL の中の文字からは確かめられなかったもの：
+              libarchive、FriBidi、libpng、Rubber Band、MuJS、curl、zlib-ng、libsixel、SDL2、libdvdread、libiconv など
+              （静的につなぐと、名前や版の文字が残らないことがある）。
+            ・上の一覧の、各ライブラリのライセンスの文の写しは、まだ licenses\ に入れていません（それぞれの入手先に書かれています）。
+              上のどれにも、公式のライセンスの文をこの文書に写すことはしていないので、確かめられていない部分があります。
+
+3. 高画質化のシェーダー（shaders フォルダー）
+   FSR.glsl
+     AMD FidelityFX FSR（Copyright (c) 2021-2024 Advanced Micro Devices, Inc.）。mpv 用の移植は agyild。MIT。
+     全文：licenses\MIT-AMD-FSR.txt
+   Anime4K_Clamp_Highlights.glsl・Anime4K_Restore_CNN_M.glsl・Anime4K_Upscale_CNN_x2_M.glsl・Anime4K_Upscale_CNN_x2_S.glsl
+     Anime4K v4.0.1（Copyright (c) 2019-2021 bloc97）。MIT。
+     全文：licenses\MIT-Anime4K.txt
+   Anime4K_AutoDownscalePre_x2.glsl・Anime4K_AutoDownscalePre_x4.glsl
+     Anime4K v4.0.1。Unlicense（パブリックドメインに近い）。
+     全文：licenses\Unlicense-Anime4K.txt
+   入手先：https://github.com/bloc97/Anime4K 、https://github.com/agyild/FSR
+   ファイルの頭の著作権の文は、消さずにそのまま入れています。
+
+4. .NET（アプリの実行に必要な部品。ZIP に一緒に入っています）
+   .NET 10 の Runtime と Windows Desktop Runtime（版 10.0.16）。MIT。Copyright (c) .NET Foundation and Contributors
+   全文：licenses\MIT-dotnet-runtime.txt、licenses\dotnet-runtime-THIRD-PARTY-NOTICES.txt（.NET の中の部品の一覧）
+   入手先：https://github.com/dotnet/runtime 、https://github.com/dotnet/wpf
+
+5. CommunityToolkit.Mvvm 8.4.2
+   MIT。Copyright (c) .NET Foundation and Contributors
+   全文：licenses\MIT-CommunityToolkit.Mvvm.txt、licenses\CommunityToolkit.Mvvm-ThirdPartyNotices.txt
+   入手先：https://github.com/CommunityToolkit/dotnet
+
+6. Microsoft.Data.Sqlite 10.0.16（と Microsoft.Data.Sqlite.Core）
+   MIT。Copyright (c) Microsoft Corporation
+   全文：licenses\MIT-Microsoft.Data.Sqlite.txt
+   入手先：https://github.com/dotnet/efcore
+
+7. SQLitePCLRaw 2.1.14（core・provider.e_sqlite3・lib.e_sqlite3・bundle_e_sqlite3）
+   Apache License 2.0。Copyright 2014-2024 SourceGear, LLC
+   全文：licenses\Apache-2.0.txt、licenses\SQLitePCLRaw-and-SQLite.txt
+   入手先：https://github.com/ericsink/SQLitePCL.raw
+
+8. SQLite（e_sqlite3.dll の中）
+   パブリックドメイン。https://www.sqlite.org/copyright.html
+
+このアプリは、GPL の「保証なし」の条件で配られます。詳しくは LICENSE の 15〜17 条を読んでください。

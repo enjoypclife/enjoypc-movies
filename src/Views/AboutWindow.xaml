@@ -1,0 +1,58 @@
+<Window x:Class="EnjoypcMovies.Views.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ENJOYPC MOVIES - 情報" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="#0F131A" Foreground="#E5E7EB" ShowInTaskbar="False">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#1A202B"/>
+            <Setter Property="Foreground" Value="#E8EDF5"/>
+            <Setter Property="BorderBrush" Value="#303A49"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="#3B82F6"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <StackPanel Margin="24">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+            <Image Source="/Assets/app-256.png" Width="48" Height="48" Margin="0,0,14,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="ENJOYPC MOVIES" FontSize="20" FontWeight="SemiBold" Foreground="#DCE7F7" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock x:Name="VersionText" Foreground="#B9C7D9" Margin="0,4,0,0"/>
+        <TextBlock x:Name="AuthorText" Foreground="#B9C7D9" Margin="0,2,0,12"/>
+
+        <TextBlock TextWrapping="Wrap" Foreground="#B9C7D9" Margin="0,0,0,12"
+                   Text="PC の中の動画を一覧・管理・再生するアプリです。通信はしません。動画ファイルは動かさず、消さず、名前も変えません。"/>
+
+        <TextBlock Text="ライセンス" FontWeight="SemiBold" Foreground="#DCE7F7" Margin="0,0,0,4"/>
+        <TextBlock TextWrapping="Wrap" Foreground="#B9C7D9" Margin="0,0,0,12"
+                   Text="このアプリは GPL-3.0-or-later（GNU General Public License 第3版、またはそれ以降）で配られます。"/>
+
+        <TextBlock Text="使っているソフト" FontWeight="SemiBold" Foreground="#DCE7F7" Margin="0,0,0,4"/>
+        <Border Background="#161B24" BorderBrush="#2B3545" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+            <TextBlock TextWrapping="Wrap" Foreground="#B9C7D9" FontSize="12" LineHeight="20"
+                       Text="・FFmpeg（ffmpeg・ffprobe）：動画の情報と場面の画像&#x0A;・mpv（libmpv）：再生と高画質化&#x0A;・FSR（AMD FidelityFX、agyild さんの mpv 用シェーダー）：実写をくっきり&#x0A;・Anime4K（bloc97 さん）：アニメをくっきり&#x0A;・NuGet の部品：CommunityToolkit.Mvvm・Microsoft.Data.Sqlite（SQLite）&#x0A;・.NET（WPF）"/>
+        </Border>
+
+        <TextBlock x:Name="NoticeStatus" TextWrapping="Wrap" Foreground="#FBBF24" FontSize="12" Margin="0,0,0,8" Visibility="Collapsed"/>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+            <Button Content="ライセンスの一覧（THIRD-PARTY-NOTICES.txt）を開く" Click="OpenNotices_Click" Padding="12,6" Margin="0,0,8,0"/>
+            <Button Content="licenses フォルダーを開く" Click="OpenLicenses_Click" Padding="12,6"/>
+        </StackPanel>
+
+        <Button Content="閉じる" IsDefault="True" IsCancel="True" HorizontalAlignment="Right" Padding="18,8"
+                Background="#1D65C8" BorderBrush="#3B82F6" Foreground="White" FontWeight="SemiBold" Cursor="Hand"/>
+    </StackPanel>
+</Window>

@@ -1,0 +1,213 @@
+﻿<Window x:Class="EnjoypcMovies.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ENJOYPC MOVIES - 設定" Height="640" Width="620"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="#0F1115" Foreground="#E5E7EB">
+
+    <Window.Resources>
+        <Style TargetType="Button" x:Key="DarkBtn">
+            <Setter Property="Background" Value="#1F242D"/>
+            <Setter Property="Foreground" Value="#F3F4F6"/>
+            <Setter Property="BorderBrush" Value="#374151"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style TargetType="Button" x:Key="PrimaryBtn">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#3B82F6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="18,7"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style TargetType="TextBlock" x:Key="SectionHeader">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#60A5FA"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+            <StackPanel>
+
+                <Border Background="#161920" BorderBrush="#262B36" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="1. 場面の画像・スキャン設定" Style="{StaticResource SectionHeader}"/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="1本あたりに作る場面の枚数:" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="#D1D5DB"/>
+                            <StackPanel Grid.Column="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <ComboBox x:Name="ThumbnailCountCombo" Width="120">
+                                        <ComboBoxItem Content="6（標準）" Tag="6"/>
+                                        <ComboBoxItem Content="12" Tag="12"/>
+                                    </ComboBox>
+                                </StackPanel>
+                                <TextBlock TextWrapping="Wrap" Foreground="#9CA3AF" FontSize="11" Margin="0,4,0,0"
+                                           Text="12枚にすると、スキャンの時間と画像の容量がおよそ2倍になります（目安：1本 6枚＝約80〜150KB、12枚＝約150〜310KB）。変えると、登録済みの動画も裏で少しずつ作り直します。終わるまでは今の画像を使います。"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="FFmpeg 並列処理スレッド数:" VerticalAlignment="Center" Foreground="#D1D5DB"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <ComboBox x:Name="ConcurrencyCombo" Width="90">
+                                    <ComboBoxItem Content="2" Tag="2"/>
+                                    <ComboBoxItem Content="4" Tag="4"/>
+                                    <ComboBoxItem Content="6" Tag="6"/>
+                                    <ComboBoxItem Content="8" Tag="8"/>
+                                </ComboBox>
+                                <TextBlock Text="並列（CPUコア数に応じて調整）" VerticalAlignment="Center" Foreground="#9CA3AF" FontSize="12" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#161920" BorderBrush="#262B36" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="2. 監視フォルダー（自動で登録）" Style="{StaticResource SectionHeader}"/>
+
+                        <CheckBox x:Name="AutoWatchCheck" Content="起動のときと、開いているあいだに、監視フォルダーに増えた動画を自動で登録する"
+                                  Foreground="#E5E7EB" Margin="0,0,0,10"/>
+
+                        <ListBox x:Name="WatchedFoldersList" Height="110" Background="#0F1115" Foreground="#E5E7EB"
+                                 BorderBrush="#374151" Margin="0,0,0,8"/>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="＋ フォルダー追加" Click="AddFolder_Click" Style="{StaticResource DarkBtn}" Margin="0,0,8,0"/>
+                            <Button Content="選択項目を削除" Click="RemoveFolder_Click" Style="{StaticResource DarkBtn}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#161920" BorderBrush="#262B36" BorderThickness="1" CornerRadius="6" Padding="14" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="3. プレイヤー・高画質化" Style="{StaticResource SectionHeader}"/>
+
+                        <RadioButton x:Name="UseInternalPlayerRadio" GroupName="PlayerType"
+                                     Content="内蔵プレイヤー（libmpv・高画質化つき）を使用する"
+                                     Foreground="#E5E7EB" Margin="0,0,0,6"/>
+
+                        <RadioButton x:Name="UseExternalPlayerRadio" GroupName="PlayerType"
+                                     Content="外部プレイヤー（MPC-BE / VLC / PotPlayer 等）を使用する"
+                                     Foreground="#E5E7EB" Margin="0,0,0,8"/>
+
+                        <DockPanel Margin="20,0,0,12">
+                            <Button DockPanel.Dock="Right" Content="参照..." Click="BrowseExternalPlayer_Click" Style="{StaticResource DarkBtn}" Margin="6,0,0,0"/>
+                            <TextBox x:Name="ExternalPlayerPathBox" Height="30" VerticalContentAlignment="Center" Padding="8,0"
+                                     Background="#0F1115" Foreground="#F9FAFB" BorderBrush="#374151"
+                                     ToolTip="外部プレイヤーの実行ファイル（.exe）パス"/>
+                        </DockPanel>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="初めの高画質化:" VerticalAlignment="Center" Foreground="#D1D5DB"/>
+                            <ComboBox x:Name="DefaultUpscaleCombo" Grid.Column="1" Width="260" HorizontalAlignment="Left">
+                                <ComboBoxItem Content="オフ（mpv の初めの拡大）" Tag="Off"/>
+                                <ComboBoxItem Content="標準（内蔵の高画質化）" Tag="Sharpness"/>
+                                <ComboBoxItem Content="実写をくっきり（FSR）" Tag="RealLife4K"/>
+                                <ComboBoxItem Content="アニメをくっきり（Anime4K）" Tag="Anime4K"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="内蔵プレイヤーの初めの音量:" VerticalAlignment="Center" Foreground="#D1D5DB"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Slider x:Name="DefaultVolumeSlider" Width="160" Minimum="0" Maximum="100" Value="80" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Value, ElementName=DefaultVolumeSlider, StringFormat={}{0:F0}%}"
+                                           Width="40" VerticalAlignment="Center" Foreground="#9CA3AF" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <CheckBox x:Name="PreparePlayerCheck" Content="再生の準備を先にしておく（内蔵プレイヤーのとき）"
+                                  Foreground="#E5E7EB" Margin="0,14,0,0"/>
+                        <TextBlock Text="起動して一覧が出たあと、再生の窓を見えないまま作っておき、最初の再生を速くします。メモリーを少し多く使います。閉じた再生の窓は、10 分のあいだ見えないまま残し、次の再生で使います。"
+                                   Foreground="#9CA3AF" FontSize="11" TextWrapping="Wrap" Margin="22,4,0,0"/>
+
+                        <CheckBox x:Name="BossModeCheck" Content="ボスが来たモードを使う（キーを 2 回すばやく押すと窓を隠す）"
+                                  Foreground="#E5E7EB" Margin="0,14,0,0"/>
+                        <TextBlock Text="選んだキーをすばやく 2 回押すと、アプリの窓をすべて隠し、動画を止めて音を消します。もう一度同じキーを 2 回押すと戻ります（動画は止めたまま）。隠しているあいだだけ、キーの見張りをつけます。押されたのが選んだキーかどうかだけを見て、ほかのキーは使いません。キーの記録・保存・外への送信はしません。"
+                                   Foreground="#9CA3AF" FontSize="11" TextWrapping="Wrap" Margin="22,4,0,0"/>
+                        <StackPanel x:Name="BossKeyPanel" IsEnabled="{Binding IsChecked, ElementName=BossModeCheck}" Margin="22,8,0,0">
+                            <TextBlock Text="使うキー（すばやく 2 回押します）" Foreground="#D1D5DB" FontSize="12" Margin="0,0,0,4"/>
+                            <RadioButton x:Name="BossKeyShift" GroupName="BossKey" Foreground="#E5E7EB" Margin="0,2,0,0" Content="Shift × 2（初めの設定）"/>
+                            <RadioButton x:Name="BossKeyCtrl" GroupName="BossKey" Foreground="#E5E7EB" Margin="0,2,0,0" Content="Ctrl × 2（クリップボードのソフトの初めのキーと同じことがあります）"/>
+                            <RadioButton x:Name="BossKeyAlt" GroupName="BossKey" Foreground="#E5E7EB" Margin="0,2,0,0" Content="Alt × 2（ほかのアプリのメニューが一瞬反応することがあります）"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="#9CA3AF" FontSize="11" Margin="0,6,0,0"
+                                       Text="ほかのソフト（クリップボードのソフトなど）が同じキーを使っていると、そちらも反応します。そのときは別のキーを選んでください。キーは左右どちらでも使えます。"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="#161920" BorderBrush="#262B36" BorderThickness="1" CornerRadius="6" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="4. メンテナンス・削除設定" Style="{StaticResource SectionHeader}"/>
+                        <TextBlock Text="点検と整理" Foreground="#E5E7EB" FontWeight="Bold" Margin="0,8,0,6"/>
+                        <TextBlock x:Name="LibrarySummaryText" Text="ライブラリの数を読んでいます…" Foreground="#B9C7D9" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <WrapPanel Margin="0,0,0,6">
+                            <Button Content="ライブラリ統計" Click="LibraryStatistics_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" AutomationProperties.Name="ライブラリ統計"/>
+                            <Button Content="リンク修復" Click="RepairLinks_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" AutomationProperties.Name="リンク修復"/>
+                            <Button Content="いらないを一括削除" Click="PurgeTrash_Click" Margin="0,0,6,6" Padding="12,6" Cursor="Hand"
+                                    Background="#2D1519" BorderBrush="#7F1D1D" Foreground="#FCA5A5" AutomationProperties.Name="いらないを一括削除"/>
+                            <Button Content="一括削除した動画の記録を消す（次の読み込みで、また登録されます）" Click="ClearExcluded_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,6"
+                                    AutomationProperties.Name="一括削除した動画の記録を消す"/>
+                        </WrapPanel>
+                        <TextBlock Text="一括削除は、アプリの登録と場面の画像だけを消します。元の動画ファイルは消しません。一括削除した動画は、読み込み直しても戻りません。" FontSize="10" Foreground="#8793A5" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <TextBlock Text="データベースバックアップ・復元" Foreground="#E5E7EB" FontWeight="Bold" Margin="0,0,0,6"/>
+                        <TextBlock Text="復元前に現在のデータベースを自動バックアップし、復元元・復元後の整合性を検査します。スキャン中は復元できません。"
+                                   Foreground="#9CA3AF" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <ListBox x:Name="BackupFilesList" Height="105" Background="#0F1115" Foreground="#E5E7EB"
+                                 BorderBrush="#374151" Margin="0,0,0,8"/>
+                        <WrapPanel HorizontalAlignment="Right">
+                            <Button Content="一覧更新" Click="RefreshBackups_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,0"/>
+                            <Button Content="容量確認" Click="BackupStorageSummary_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,0"/>
+                            <Button Content="現在のデータベース検査" Click="ValidateCurrentDatabase_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,0"/>
+                            <Button Content="場面の画像の検査" Click="AuditThumbnails_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,0"/>
+                            <Button Content="欠けた場面の画像を作り直す" Click="RegenerateMissingThumbnails_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,0"/>
+                            <Button Content="バックアップ作成" Click="CreateBackup_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,0"/>
+                            <Button Content="整合性検査" Click="ValidateBackup_Click" Style="{StaticResource DarkBtn}" Margin="0,0,6,0"/>
+                            <Button Content="選択バックアップから復元" Click="RestoreBackup_Click" Style="{StaticResource DarkBtn}"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="BackupStatusText" Foreground="#9CA3AF" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="1" Margin="0,14,0,0" LastChildFill="False">
+            <Button Content="初めの値に戻す" Click="ResetDefaults_Click" Style="{StaticResource DarkBtn}"/>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="キャンセル" IsCancel="True" Click="Cancel_Click" Style="{StaticResource DarkBtn}" Margin="0,0,10,0"/>
+                <Button Content="保存して閉じる" Click="Save_Click" Style="{StaticResource PrimaryBtn}"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

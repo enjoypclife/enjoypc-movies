@@ -1,0 +1,6 @@
+# 配る ZIP に入る文書（LICENSE・*.txt・*.md）は、どの PC で取り出しても
+# Windows の改行（CRLF）になるようにする。古いメモ帳などでも行が崩れずに読めるように。
+# リポジトリの中は今までどおり LF で持つ。
+LICENSE text eol=crlf
+*.txt text eol=crlf
+*.md text eol=crlf

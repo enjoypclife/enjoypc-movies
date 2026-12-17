@@ -1,0 +1,142 @@
+<UserControl x:Class="EnjoypcMovies.Controls.VideoListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:EnjoypcMovies.Controls"
+             xmlns:conv="clr-namespace:EnjoypcMovies.Converters"
+             Focusable="True" FocusVisualStyle="{x:Null}" Background="#0F1115">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:NullToCollapsedConverter x:Key="NullToCollapsed"/>
+
+        <!-- 行の形：左に名前・長さ・印・タグ、右に場面の帯（今までと同じ見た目） -->
+        <DataTemplate x:Key="RowTemplate">
+            <StackPanel Width="{Binding RowWidth, RelativeSource={RelativeSource AncestorType=local:VideoListView}}">
+            <!-- 見出し（似た動画のまとまりの先頭だけ） -->
+            <Border Background="#1A2231" BorderBrush="#2B3A55" BorderThickness="1" CornerRadius="6" Margin="6,10,6,2" Padding="12,7"
+                    Visibility="{Binding Header, Converter={StaticResource NullToCollapsed}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{Binding Header.ActionText}" Command="{Binding Header.ActionCommand}" Cursor="Hand"
+                            Foreground="#E5E7EB" FontSize="12" Margin="12,0,0,0" Focusable="False">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="#222C3D" BorderBrush="#3A4A66" BorderThickness="1" CornerRadius="5" Padding="12,4">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#2D3A52"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <TextBlock Text="{Binding Header.Text}" FontSize="13.5" FontWeight="SemiBold" Foreground="#E5E7EB" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </Border>
+            <Border DataContext="{Binding Cards[0]}" Margin="6,3" CornerRadius="6" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="#161920"/>
+                        <Setter Property="BorderBrush" Value="#262B36"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="Background" Value="#17273E"/>
+                                <Setter Property="BorderBrush" Value="#3B82F6"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                <Setter Property="Opacity" Value="0.55"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid Margin="10,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="230"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding FileName}" FontSize="13" FontWeight="SemiBold" Foreground="#F9FAFB"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}"/>
+                        <TextBlock Text="{Binding InfoText}" FontSize="11" Foreground="#9CA3AF" Margin="0,3,0,5"/>
+                        <StackPanel Orientation="Horizontal" MinHeight="18">
+                            <Border Background="{Binding StatusColor}" CornerRadius="3" Padding="7,0" Margin="0,0,6,0" Height="18" VerticalAlignment="Center"
+                                    Visibility="{Binding HasStatusBadge, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding StatusText}" FontSize="10" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           LineHeight="12" LineStackingStrategy="BlockLineHeight"/>
+                            </Border>
+                            <TextBlock Text="&#xEB52;" FontFamily="Segoe MDL2 Assets" Foreground="#F472B6" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0"
+                                       Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVis}}" ToolTip="お気に入り"/>
+                            <Border Background="#16A34A" CornerRadius="3" Padding="7,0" Margin="0,0,6,0" Height="18" VerticalAlignment="Center"
+                                    Visibility="{Binding IsKeep, Converter={StaticResource BoolToVis}}" ToolTip="いちばん良いもの（解像度→大きさの順）">
+                                <TextBlock Text="残す" FontSize="10" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           LineHeight="12" LineStackingStrategy="BlockLineHeight"/>
+                            </Border>
+                            <Border Background="#16A34A" CornerRadius="9" Width="18" Height="18" VerticalAlignment="Center"
+                                    Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}" ToolTip="この場所の条件から外れました（読み直すと一覧から消えます）">
+                                <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Labels}" Margin="0,4,0,0" MaxHeight="44" ClipToBounds="True" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#22304A" CornerRadius="8" Padding="6,1" Margin="0,0,4,3">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="7" Height="7" Fill="{Binding ColorHex}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Name}" FontSize="10" Foreground="#BFD7FF"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <local:SceneStripView Grid.Column="1" VerticalAlignment="Top" Frames="{Binding Frames}"
+                                          DisplayCount="{Binding SceneCount, RelativeSource={RelativeSource AncestorType=local:VideoListView}}"
+                                          FrameClicked="SceneStrip_FrameClicked"/>
+                </Grid>
+            </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- 格子の形：1 行に N 本（N は窓のはばと大きさで決まる）。 -->
+        <DataTemplate x:Key="GridTemplate">
+            <ItemsControl ItemsSource="{Binding Cards}" Focusable="False" IsTabStop="False"
+                          Width="{Binding RowWidth, RelativeSource={RelativeSource AncestorType=local:VideoListView}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" Columns="{Binding ColumnCount, RelativeSource={RelativeSource AncestorType=local:VideoListView}}"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <local:VideoTileView/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ItemsControl x:Name="Rows" Focusable="False"
+                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                  VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.CacheLength="1" VirtualizingPanel.CacheLengthUnit="Page"
+                  ScrollViewer.CanContentScroll="True"
+                  PreviewMouseLeftButtonDown="Rows_PreviewMouseLeftButtonDown"
+                  PreviewMouseRightButtonDown="Rows_PreviewMouseRightButtonDown"
+                  PreviewMouseRightButtonUp="Rows_PreviewMouseRightButtonUp"
+                  AutomationProperties.Name="動画の一覧">
+        <ItemsControl.Template>
+            <ControlTemplate TargetType="ItemsControl">
+                <ScrollViewer x:Name="PART_Scroll" Focusable="False" CanContentScroll="True"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="2,4,2,8">
+                    <ItemsPresenter/>
+                </ScrollViewer>
+            </ControlTemplate>
+        </ItemsControl.Template>
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <VirtualizingStackPanel/>
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+    </ItemsControl>
+</UserControl>

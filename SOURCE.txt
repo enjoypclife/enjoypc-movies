@@ -1,0 +1,50 @@
+ENJOYPC MOVIES 1.0.0 — ソースの入手先
+=====================================================================
+
+この ZIP の中のプログラムを作ったソースは、次のとおりです。
+GPL v3 の 6 条にしたがい、ZIP と同じ場所（GitHub の Release）に、ソースの写しも置きます。
+
+1. ENJOYPC MOVIES 本体（C# / WPF）
+   ソース：https://github.com/enjoypclife/enjoypc-movies（タグ v1.0.0）
+
+2. FFmpeg（ffmpeg.exe・ffprobe.exe・avcodec-63.dll など）
+   版：n9.1-36-g6a99270c64（FFmpeg のコミット 6a99270c64693cc15df80e2fc8ce6b1628a954b5）
+   配った build：ffmpeg-n9.1-36-g6a99270c64-win64-gpl-shared-9.1.zip
+     （BtbN/FFmpeg-Builds の autobuild-2026-12-15-12-47）
+     大きさ 91,992,531 バイト
+     SHA-256 171a3a20c782dcb47131bd6c3b09398bae2ca4bbed8bc8a68bab425ea197869c
+   ソースの写し：ffmpeg-6a99270c64-source.tar.gz
+     SHA-256 620ef02d1768c5009be2f61cb04a64485e9e0cb2ce1de88d0fc2db53f63ebdfc
+   作る道具の写し：FFmpeg-Builds-0b392d468c.tar.gz
+     （BtbN/FFmpeg-Builds、コミット 0b392d468c422feddf541738819e53fcc5a857c4、2026-12-14 の最後のコミット）
+     SHA-256 5e8636cc19ce71e1c162d25173250302a458b9ea6d0a919836f70da569340540
+   元の入手先：https://github.com/FFmpeg/FFmpeg 、https://github.com/BtbN/FFmpeg-Builds
+
+3. mpv（libmpv-2.dll）
+   版：mpv v0.42.0-269-gafd386480（コミット afd386480）
+   配った build：mpv-dev-x86_64-20261210-git-afd386480c.7z（shinchiro）
+     SHA-256 9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5
+     libmpv-2.dll の SHA-256 0cdea144d82472c0fa7b74e6184d30cbea123d2bcad9f4f8dec9bded4fccb62a
+   ソースの写し：mpv-afd386480-source.tar.gz
+     SHA-256 ebd3f44259faa5432d5ab80d24bd90f220fde49bc792d1173320a1c69f602476
+   作る道具の写し：mpv-winbuild-cmake-20261210.tar.gz
+     （shinchiro/mpv-winbuild-cmake、タグ 20261210）
+     SHA-256 55484df7d379ce5766d580adc9bcd0c6e3ebb5721f2e85f459f09cd22e190753
+   元の入手先：https://github.com/mpv-player/mpv 、https://github.com/shinchiro/mpv-winbuild-cmake
+
+4. libmpv の中の FFmpeg
+   版：N-129782-ga08586ab6（コミット a08586ab61540afbf523538f6896af8969a22483）
+   ソースの写し：ffmpeg-a08586ab6-libmpv-source.tar.gz
+     SHA-256 521849f1aebd1ef21940c011b23a87ce9ff81ec8fcdb576dc21eb832e472fe53
+
+5. ふくまれていないもの
+   ffmpeg・libmpv の中には、ほかにも数十のライブラリ（x264・x265・libass など）が入っています。
+   それらのソースの写しは、ここには置いていません。作る道具（上の 2 と 3 の「作る道具の写し」）が、
+   それぞれの入手先と版を指定しています。
+
+6. 高画質化のシェーダー・.NET・NuGet の部品
+   シェーダーは文字のファイル（ZIP の shaders フォルダー）で、これがソースそのものです。
+   .NET と NuGet の部品の入手先は THIRD-PARTY-NOTICES.txt にあります。
+
+ソースの写しは、GitHub の codeload（git のコミットの tar.gz）から 2026-12-15 に取りました。
+GitHub がこの tar.gz を作り直すと、SHA-256 が変わることがあります。配る写しの SHA-256 は、上のものです。

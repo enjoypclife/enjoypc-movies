@@ -1,0 +1,20 @@
+bin/
+obj/
+.vs/
+*.user
+
+# 実行時にできるデータ
+data/
+
+# 実行ファイル・シェーダー本体（README_PLACE_* の txt は残す）
+src/libs/*
+!src/libs/README_PLACE_*.txt
+src/shaders/*
+!src/shaders/README_PLACE_*.txt
+
+# テストに使う動画（実写を含む。git には入れない。README だけ残す）
+testdata/videos/*
+!testdata/videos/README.txt
+
+# 配る ZIP を作る場所（tools\make-release.ps1 の出力）
+release-out/

@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>ENJOYPC_MOVIES</AssemblyName>
+    <RootNamespace>EnjoypcMovies</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>ENJOYPC MOVIES</Product>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Copyright>Copyright (C) 2026 enjoypclife</Copyright>
+    <Authors>enjoypclife</Authors>
+    <SatelliteResourceLanguages>ja;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- 配る版に、作った PC のフォルダーの場所を入れない -->
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)\=src\</PathMap>
+    <!-- 起動を速くする：配る版は前もって機械語にしておく（publish -r win-x64 のとき。exe のとなりの dll が大きくなる） -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 画面の中に出すアイコン（メインの窓の左上・「情報」・はじめの設定） -->
+    <Resource Include="Assets\app-256.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="libs\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="shaders\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>
