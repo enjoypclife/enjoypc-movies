@@ -1,4 +1,4 @@
-<UserControl x:Class="EnjoypcMovies.Views.SortView"
+<UserControl xmlns:l="clr-namespace:EnjoypcMovies" x:Class="EnjoypcMovies.Views.SortView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:EnjoypcMovies.Controls"
@@ -53,29 +53,29 @@
         <Border Grid.Column="0" Background="#11161E" BorderBrush="#283140" BorderThickness="0,0,1,0">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,14,12,14">
                 <StackPanel>
-                    <TextBlock Text="仕分け" Style="{StaticResource Caption}" Margin="8,0,0,8"/>
+                    <TextBlock Text="{l:Tr '仕分け'}" Style="{StaticResource Caption}" Margin="8,0,0,8"/>
                     <Button Style="{StaticResource NavRow}" Tag="{Binding IsUnsortedSource}" Height="38" Click="Unsorted_Click" Margin="0,0,0,4"
-                            AutomationProperties.Name="未仕分け">
+                            AutomationProperties.Name="{l:Tr '未仕分け'}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding UnsortedCount, StringFormat={}{0:N0}}" Foreground="#9CA3AF" FontSize="13" VerticalAlignment="Center"/>
                             <TextBlock Width="26" FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE7C3;" VerticalAlignment="Center"/>
-                            <TextBlock Text="未仕分け" VerticalAlignment="Center"/>
+                            <TextBlock Text="{l:Tr '未仕分け'}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Button>
                     <Button Style="{StaticResource NavRow}" Tag="{Binding IsLaterSource}" Height="38" Click="Later_Click" Margin="0,0,0,4"
-                            AutomationProperties.Name="あとで">
+                            AutomationProperties.Name="{l:Tr 'あとで'}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding LaterCount, StringFormat={}{0:N0}}" Foreground="#9CA3AF" FontSize="13" VerticalAlignment="Center"/>
                             <TextBlock Width="26" FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE823;" VerticalAlignment="Center"/>
-                            <TextBlock Text="あとで" VerticalAlignment="Center"/>
+                            <TextBlock Text="{l:Tr 'あとで'}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Button>
 
                     <Button Style="{StaticResource NavRow}" Tag="{Binding IsSimilarSource}" Height="38" Click="Similar_Click" Margin="0,0,0,4"
-                            ToolTip="長さが近くて、真ん中の場面が似ている動画を、まとまりにして出します" AutomationProperties.Name="似た動画">
+                            ToolTip="{l:Tr '長さが近くて、真ん中の場面が似ている動画を、まとまりにして出します'}" AutomationProperties.Name="{l:Tr '似た動画'}">
                         <DockPanel>
                             <TextBlock Width="26" FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE8C8;" VerticalAlignment="Center"/>
-                            <TextBlock Text="似た動画" VerticalAlignment="Center"/>
+                            <TextBlock Text="{l:Tr '似た動画'}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Button>
 
@@ -83,10 +83,10 @@
 
                     <DockPanel Margin="8,0,0,6">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Padding="9,3" Command="{Binding Main.ImportFolderCommand}"
-                                ToolTip="フォルダーを登録してスキャン" AutomationProperties.Name="フォルダーを登録してスキャン">
+                                ToolTip="{l:Tr 'フォルダーを登録する（動画のフォルダーを窓に落としても登録できます）'}" AutomationProperties.Name="{l:Tr 'フォルダーを登録する'}">
                             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE710;" FontSize="12"/>
                         </Button>
-                        <TextBlock Text="動画のフォルダー" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr '動画のフォルダー'}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding FolderNodes}" Focusable="False">
                         <ItemsControl.ItemTemplate>
@@ -95,6 +95,9 @@
                                         ToolTip="{Binding Path}" Margin="0,0,0,2">
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Count, StringFormat={}{0:N0}}" Foreground="#9CA3AF" FontSize="13" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="13" Text="&#xE890;" Foreground="#60A5FA" VerticalAlignment="Center" Margin="6,0,0,0"
+                                                   Visibility="{Binding IsWatched, Converter={StaticResource BoolToVis}}"
+                                                   ToolTip="{l:Tr '監視しています（増えた動画を自動で足します）'}" AutomationProperties.Name="{l:Tr '監視中'}"/>
                                         <TextBlock Width="26" FontFamily="Segoe MDL2 Assets" FontSize="14" Text="&#xE8B7;" Foreground="#9CA3AF" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" FontSize="13" VerticalAlignment="Center"/>
                                     </DockPanel>
@@ -102,17 +105,17 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="右クリックで「もう一度スキャン」「監視をやめる」" Foreground="#6B7686" FontSize="10" Margin="8,2,0,0" TextWrapping="Wrap">
+                    <TextBlock Text="{l:Tr '目の印は、監視しているフォルダー。右クリックで「読み込み直す」「監視する／やめる」「一覧から外す」'}" Foreground="#6B7686" FontSize="10" Margin="8,2,0,0" TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Setter Property="Visibility" Value="Visible"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding FolderNodes.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <TextBlock Text="まだフォルダーが登録されていません。右上の「＋」から、動画のフォルダーを登録してください。" Foreground="#6B7686" FontSize="11" Margin="8,4,0,0" TextWrapping="Wrap">
+                    <TextBlock Text="{l:Tr 'まだフォルダーが登録されていません。右上の「＋」から、動画のフォルダーを登録してください。'}" Foreground="#6B7686" FontSize="11" Margin="8,4,0,0" TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -125,19 +128,19 @@
 
                     <!-- スキャンの操作（スキャン中だけ出す。進み具合は下の帯） -->
                     <StackPanel Orientation="Horizontal" Margin="4,8,0,0" Visibility="{Binding Main.IsScanning, Converter={StaticResource BoolToVis}}">
-                        <Button Content="一時停止" Style="{StaticResource Btn}" Command="{Binding Main.PauseScanCommand}" Margin="0,0,6,0" Padding="9,3"/>
-                        <Button Content="再開" Style="{StaticResource Btn}" Command="{Binding Main.ResumeScanCommand}" Margin="0,0,6,0" Padding="9,3"/>
-                        <Button Content="中断" Style="{StaticResource Btn}" Command="{Binding Main.CancelScanCommand}" Padding="9,3" Foreground="#FCA5A5"/>
+                        <Button Content="{l:Tr '一時停止'}" Style="{StaticResource Btn}" Command="{Binding Main.PauseScanCommand}" Margin="0,0,6,0" Padding="9,3"/>
+                        <Button Content="{l:Tr '再開'}" Style="{StaticResource Btn}" Command="{Binding Main.ResumeScanCommand}" Margin="0,0,6,0" Padding="9,3"/>
+                        <Button Content="{l:Tr '中断'}" Style="{StaticResource Btn}" Command="{Binding Main.CancelScanCommand}" Padding="9,3" Foreground="#FCA5A5"/>
                     </StackPanel>
-                    <Button Content="作れなかった動画をやり直す" Style="{StaticResource Btn}" Command="{Binding Main.RetryFailedStripsCommand}" Margin="4,8,0,0" Padding="9,3"
+                    <Button Content="{l:Tr '作れなかった動画をやり直す'}" Style="{StaticResource Btn}" Command="{Binding Main.RetryFailedStripsCommand}" Margin="4,8,0,0" Padding="9,3"
                             HorizontalAlignment="Left" FontSize="11" ToolTip="{Binding Main.FailedStripText}"/>
 
                     <Border Height="1" Background="#283140" Margin="0,12,0,12"/>
 
                     <DockPanel Margin="8,0,0,6">
-                        <Button DockPanel.Dock="Right" Content="＋ グループ" Style="{StaticResource Btn}" Padding="9,3" FontSize="12" Click="NewGroup_Click"
-                                AutomationProperties.Name="グループを作る"/>
-                        <TextBlock Text="タグ" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="{l:Tr '＋ グループ'}" Style="{StaticResource Btn}" Padding="9,3" FontSize="12" Click="NewGroup_Click"
+                                AutomationProperties.Name="{l:Tr 'グループを作る'}"/>
+                        <TextBlock Text="{l:Tr 'タグ'}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
                     </DockPanel>
                     <ItemsControl ItemsSource="{Binding GroupNodes}" Focusable="False">
                         <ItemsControl.ItemTemplate>
@@ -199,16 +202,16 @@
                             </Style>
                         </Border.Style>
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton GroupName="View" Style="{StaticResource Seg}" IsChecked="{Binding IsGridView, Mode=TwoWay}" ToolTip="格子（G で切り替え）" AutomationProperties.Name="格子">
+                            <RadioButton GroupName="View" Style="{StaticResource Seg}" IsChecked="{Binding IsGridView, Mode=TwoWay}" ToolTip="{l:Tr '格子（G で切り替え）'}" AutomationProperties.Name="{l:Tr '格子'}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xF0E2;" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="格子" FontSize="12.5"/>
+                                    <TextBlock Text="{l:Tr '格子'}" FontSize="12.5"/>
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton GroupName="View" Style="{StaticResource Seg}" IsChecked="{Binding IsRowView, Mode=TwoWay}" ToolTip="行（G で切り替え）" AutomationProperties.Name="行">
+                            <RadioButton GroupName="View" Style="{StaticResource Seg}" IsChecked="{Binding IsRowView, Mode=TwoWay}" ToolTip="{l:Tr '行（G で切り替え）'}" AutomationProperties.Name="{l:Tr '行'}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8FD;" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="行" FontSize="12.5"/>
+                                    <TextBlock Text="{l:Tr '行'}" FontSize="12.5"/>
                                 </StackPanel>
                             </RadioButton>
                         </StackPanel>
@@ -216,21 +219,21 @@
                     <Border BorderBrush="#303A49" BorderThickness="1" CornerRadius="5" ClipToBounds="True" Margin="0,0,10,0" VerticalAlignment="Center"
                             Visibility="{Binding ListIsGrid, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton GroupName="Size" Style="{StaticResource Seg}" Content="小" IsChecked="{Binding IsTileSmall, Mode=TwoWay}" AutomationProperties.Name="格子の大きさ 小"/>
-                            <RadioButton GroupName="Size" Style="{StaticResource Seg}" Content="中" IsChecked="{Binding IsTileMedium, Mode=TwoWay}" AutomationProperties.Name="格子の大きさ 中"/>
-                            <RadioButton GroupName="Size" Style="{StaticResource Seg}" Content="大" IsChecked="{Binding IsTileLarge, Mode=TwoWay}" AutomationProperties.Name="格子の大きさ 大"/>
+                            <RadioButton GroupName="Size" Style="{StaticResource Seg}" Content="{l:Tr '小'}" IsChecked="{Binding IsTileSmall, Mode=TwoWay}" AutomationProperties.Name="{l:Tr '格子の大きさ 小'}"/>
+                            <RadioButton GroupName="Size" Style="{StaticResource Seg}" Content="{l:Tr '中'}" IsChecked="{Binding IsTileMedium, Mode=TwoWay}" AutomationProperties.Name="{l:Tr '格子の大きさ 中'}"/>
+                            <RadioButton GroupName="Size" Style="{StaticResource Seg}" Content="{l:Tr '大'}" IsChecked="{Binding IsTileLarge, Mode=TwoWay}" AutomationProperties.Name="{l:Tr '格子の大きさ 大'}"/>
                         </StackPanel>
                     </Border>
                     <StackPanel Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center"
                                 Visibility="{Binding ListIsRow, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="場面" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" ToolTip="一覧に出す場面の枚数"/>
+                        <TextBlock Text="{l:Tr '場面'}" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" ToolTip="{l:Tr '一覧に出す場面の枚数'}"/>
                         <ComboBox Width="60" Height="28" VerticalContentAlignment="Center"
                                   ItemsSource="{Binding Main.DisplayCountOptions}" SelectedItem="{Binding Main.DisplaySceneCount, Mode=TwoWay}"
-                                  AutomationProperties.Name="一覧に出す場面の枚数"/>
+                                  AutomationProperties.Name="{l:Tr '一覧に出す場面の枚数'}"/>
                     </StackPanel>
-                    <Button Content="フォルダー名から付ける" Click="FolderTags_Click" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center"
-                            ToolTip="今の一覧のすべてに、フォルダーの名前と同じ名前のタグを付けます（付ける前に数を見せます。Ctrl+Z で戻せます）"
-                            AutomationProperties.Name="フォルダー名から付ける">
+                    <Button Content="{l:Tr 'フォルダー名から付ける'}" Click="FolderTags_Click" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center"
+                            ToolTip="{l:Tr '今の一覧のすべてに、フォルダーの名前と同じ名前のタグを付けます（付ける前に数を見せます。Ctrl+Z で戻せます）'}"
+                            AutomationProperties.Name="{l:Tr 'フォルダー名から付ける'}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource Btn}">
                                 <Style.Triggers>
@@ -248,19 +251,19 @@
                             </Style>
                         </StackPanel.Style>
                         <ComboBox Width="140" Height="28" Margin="0,0,12,0" VerticalContentAlignment="Center"
-                                  SelectedValue="{Binding SortMode, Mode=TwoWay}" SelectedValuePath="Tag" AutomationProperties.Name="並べ替え">
-                            <ComboBoxItem Content="登録が新しい順" Tag="DEFAULT"/>
-                            <ComboBoxItem Content="再生回数が多い順" Tag="PLAYCOUNT"/>
-                            <ComboBoxItem Content="最終再生が新しい順" Tag="RECENT"/>
-                            <ComboBoxItem Content="名前順" Tag="NAME"/>
-                            <ComboBoxItem Content="登録が古い順" Tag="OLDEST"/>
+                                  SelectedValue="{Binding SortMode, Mode=TwoWay}" SelectedValuePath="Tag" AutomationProperties.Name="{l:Tr '並べ替え'}">
+                            <ComboBoxItem Content="{l:Tr '登録が新しい順'}" Tag="DEFAULT"/>
+                            <ComboBoxItem Content="{l:Tr '再生回数が多い順'}" Tag="PLAYCOUNT"/>
+                            <ComboBoxItem Content="{l:Tr '最終再生が新しい順'}" Tag="RECENT"/>
+                            <ComboBoxItem Content="{l:Tr '名前順'}" Tag="NAME"/>
+                            <ComboBoxItem Content="{l:Tr '登録が古い順'}" Tag="OLDEST"/>
                         </ComboBox>
                     </StackPanel>
                     <TextBlock Text="{Binding ListSummary}" Foreground="#B9C7D9" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" MinWidth="0"/>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                                 Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding SelectionText}" Foreground="#93C5FD" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <Button Content="選択解除" Style="{StaticResource Btn}" Click="ClearSelection_Click" Padding="9,3"/>
+                        <Button Content="{l:Tr '選択解除'}" Style="{StaticResource Btn}" Click="ClearSelection_Click" Padding="9,3"/>
                     </StackPanel>
                 </WrapPanel>
             </Border>
@@ -274,12 +277,12 @@
                 <Border Grid.Row="0" Background="#121A27" BorderBrush="#283140" BorderThickness="0,0,0,1" Padding="14,9"
                         Visibility="{Binding IsSimilarBusy, Converter={StaticResource BoolToVis}}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="止める" Style="{StaticResource Btn}" Padding="12,4" Click="CancelSimilar_Click" Margin="14,0,0,0"
-                                AutomationProperties.Name="似た動画さがしを止める"/>
+                        <Button DockPanel.Dock="Right" Content="{l:Tr '止める'}" Style="{StaticResource Btn}" Padding="12,4" Click="CancelSimilar_Click" Margin="14,0,0,0"
+                                AutomationProperties.Name="{l:Tr '似た動画さがしを止める'}"/>
                         <StackPanel>
                             <TextBlock Text="{Binding SimilarStatus}" Foreground="#B9C7D9" FontSize="12.5" Margin="0,0,0,5"/>
                             <ProgressBar Minimum="0" Maximum="1" Value="{Binding SimilarProgress}" Height="6" Foreground="#3B82F6" Background="#1E2735" BorderThickness="0"
-                                         AutomationProperties.Name="似た動画さがしの進み具合"/>
+                                         AutomationProperties.Name="{l:Tr '似た動画さがしの進み具合'}"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -288,8 +291,53 @@
                                         CardActivated="List_CardActivated" FrameActivated="List_FrameActivated"
                                         ContextRequested="List_ContextRequested" LoadMoreRequested="List_LoadMoreRequested"/>
                 <TextBlock Grid.Row="1" Text="{Binding EmptyMessage}" Foreground="#7F8DA2" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                           TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520"
-                           Visibility="{Binding IsEmptyList, Converter={StaticResource BoolToVis}}"/>
+                           TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsEmptyList}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                <DataTrigger Binding="{Binding Main.IsScanning}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <!-- 登録しているあいだ（一覧がまだ空のとき）は、真ん中に進み具合を出す。終わると一覧に変わる -->
+                <Border Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Width="460" Padding="28,22"
+                        Background="#151B24" BorderBrush="#283140" BorderThickness="1" CornerRadius="10">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding Main.IsScanning}" Value="True"/>
+                                        <Condition Binding="{Binding IsEmptyList}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr '動画を登録しています'}" FontSize="16" FontWeight="SemiBold" Foreground="#E5E7EB" HorizontalAlignment="Center"/>
+                        <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Main.ScanProgressValue, Mode=OneWay}" Margin="0,14,0,0"
+                                     Foreground="#3B82F6" Background="#1F2937" BorderThickness="0"
+                                     AutomationProperties.Name="{l:Tr '動画の登録の進み具合'}">
+                            <ProgressBar.Style>
+                                <Style TargetType="ProgressBar">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Main.ScanProgressValue}" Value="0"><Setter Property="IsIndeterminate" Value="True"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ProgressBar.Style>
+                        </ProgressBar>
+                        <TextBlock Text="{Binding Main.ScanProgressText}" FontSize="12" Foreground="#93C5FD" Margin="0,10,0,0"
+                                   TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr '終わると、ここに動画が並びます。場面の画像は、そのあと順に作ります。'}" FontSize="12" Foreground="#7F8DA2" Margin="0,10,0,0"
+                                   TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Grid>
 
@@ -304,8 +352,8 @@
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0">
                     <DockPanel Margin="2,0,0,10">
-                        <TextBlock DockPanel.Dock="Right" Text="Tab で切り替え" Foreground="#6B7686" FontSize="11" VerticalAlignment="Center"/>
-                        <TextBlock Text="タグのパレット" FontSize="16" FontWeight="Bold" Foreground="#F3F4F6"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{l:Tr 'Tab で切り替え'}" Foreground="#6B7686" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr 'タグのパレット'}" FontSize="16" FontWeight="Bold" Foreground="#F3F4F6"/>
                     </DockPanel>
 
                     <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False" Margin="0,0,0,6">
@@ -322,7 +370,7 @@
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,2,0">
                 <StackPanel>
-                    <ItemsControl ItemsSource="{Binding Slots}" Focusable="False" AutomationProperties.Name="タグの枠">
+                    <ItemsControl ItemsSource="{Binding Slots}" Focusable="False" AutomationProperties.Name="{l:Tr 'タグの枠'}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border x:Name="SlotBd" Height="38" Margin="0,0,0,4" CornerRadius="6" BorderThickness="1" BorderBrush="#252E3C" Background="#131923"
@@ -343,7 +391,7 @@
                                             <Ellipse Width="8" Height="8" Fill="{Binding ColorHex}" Margin="2,1,8,0"/>
                                             <TextBlock Text="{Binding Name}" FontSize="14" TextTrimming="CharacterEllipsis" MaxWidth="170"/>
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Grid.ColumnSpan="3" Text="＋ タグを置く" Foreground="#7F8DA2" FontSize="13" VerticalAlignment="Center" Margin="2,0,0,0"
+                                        <TextBlock Grid.Column="1" Grid.ColumnSpan="3" Text="{l:Tr '＋ タグを置く'}" Foreground="#7F8DA2" FontSize="13" VerticalAlignment="Center" Margin="2,0,0,0"
                                                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
                                         <TextBlock Grid.Column="2" Text="{Binding Count, StringFormat={}{0:N0}}" Foreground="#6B7686" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"
                                                    Visibility="{Binding Label, Converter={StaticResource NullToCollapsed}}"/>
@@ -384,7 +432,7 @@
                     </ItemsControl>
 
                     <StackPanel Margin="0,8,0,0" Visibility="{Binding HasOtherTags, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="そのほかのタグ（クリックで付ける・枠へドラッグで置く）" Foreground="#9CA3AF" FontSize="11" Margin="2,0,0,6"/>
+                        <TextBlock Text="{l:Tr 'そのほかのタグ（クリックで付ける・枠へドラッグで置く）'}" Foreground="#9CA3AF" FontSize="11" Margin="2,0,0,6"/>
                         <ItemsControl ItemsSource="{Binding OtherTags}" Focusable="False" MaxHeight="120">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
@@ -399,15 +447,15 @@
 
                     <!-- 候補（点線の枠。クリックで付ける） -->
                     <StackPanel Margin="0,12,0,0">
-                        <TextBlock Text="候補" Foreground="#9CA3AF" FontSize="11" Margin="2,0,0,6"/>
-                        <ItemsControl ItemsSource="{Binding Suggestions}" Focusable="False" AutomationProperties.Name="タグの候補">
+                        <TextBlock Text="{l:Tr '候補'}" Foreground="#9CA3AF" FontSize="11" Margin="2,0,0,6"/>
+                        <ItemsControl ItemsSource="{Binding Suggestions}" Focusable="False" AutomationProperties.Name="{l:Tr 'タグの候補'}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Button Style="{StaticResource SuggestChip}" Content="{Binding Text}" Click="Suggestion_Click"
-                                            ToolTip="クリックで、選んでいる動画に付けます" AutomationProperties.Name="{Binding Text}"/>
+                                            ToolTip="{l:Tr 'クリックで、選んでいる動画に付けます'}" AutomationProperties.Name="{Binding Text}"/>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -425,8 +473,8 @@
                     <Grid Margin="0,10,0,0">
                         <TextBox x:Name="NewTagBox" Height="34" VerticalContentAlignment="Center" Padding="10,0" Background="#0F1115" Foreground="White" BorderBrush="#374151"
                                  CaretBrush="White" Text="{Binding NewTagText, UpdateSourceTrigger=PropertyChanged}" KeyDown="NewTagBox_KeyDown"
-                                 AutomationProperties.Name="新しいタグの名前" ToolTip="名前を入れて Enter：タグを作って、選んだ動画に付けます"/>
-                        <TextBlock Text="タグを作る（Ctrl+T）" Foreground="#6B7686" FontSize="13" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                 AutomationProperties.Name="{l:Tr '新しいタグの名前'}" ToolTip="{l:Tr '名前を入れて Enter：タグを作って、選んだ動画に付けます'}"/>
+                        <TextBlock Text="{l:Tr 'タグを作る（Ctrl+T）'}" Foreground="#6B7686" FontSize="13" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -442,32 +490,32 @@
 
                 <StackPanel Grid.Row="2">
                     <UniformGrid Columns="3" Margin="0,12,0,0">
-                        <Button Style="{StaticResource Btn}" Margin="0,0,6,0" Padding="4,8" Click="Favorite_Click" ToolTip="お気に入り（F）" AutomationProperties.Name="お気に入り">
+                        <Button Style="{StaticResource Btn}" Margin="0,0,6,0" Padding="4,8" Click="Favorite_Click" ToolTip="{l:Tr 'お気に入り（F）'}" AutomationProperties.Name="{l:Tr 'お気に入り'}">
                             <StackPanel>
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xEB52;" Foreground="#F472B6" FontSize="15" HorizontalAlignment="Center"/>
-                                <TextBlock Text="お気に入り (F)" FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{l:Tr 'お気に入り (F)'}" FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource Btn}" Margin="0,0,6,0" Padding="4,8" Click="Later_Toggle_Click" ToolTip="あとで（L）" AutomationProperties.Name="あとで">
+                        <Button Style="{StaticResource Btn}" Margin="0,0,6,0" Padding="4,8" Click="Later_Toggle_Click" ToolTip="{l:Tr 'あとで（L）'}" AutomationProperties.Name="{l:Tr 'あとで'}">
                             <StackPanel>
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE823;" Foreground="#FBBF24" FontSize="15" HorizontalAlignment="Center"/>
-                                <TextBlock Text="あとで (L)" FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{l:Tr 'あとで (L)'}" FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource Btn}" Padding="4,8" Click="Trash_Click" ToolTip="いらない（Del）。元の動画は消えません" AutomationProperties.Name="いらない">
+                        <Button Style="{StaticResource Btn}" Padding="4,8" Click="Trash_Click" ToolTip="{l:Tr 'いらない（Del）。元の動画は消えません'}" AutomationProperties.Name="{l:Tr 'いらない'}">
                             <StackPanel>
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" Foreground="#E5E7EB" FontSize="15" HorizontalAlignment="Center"/>
-                                <TextBlock Text="いらない (Del)" FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{l:Tr 'いらない (Del)'}" FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </UniformGrid>
 
                     <Button Style="{StaticResource Btn}" Margin="0,12,0,0" Padding="12,8" HorizontalContentAlignment="Left" IsEnabled="{Binding CanUndo}" Click="Undo_Click"
-                            ToolTip="直前の印の操作を取り消す（Ctrl+Z）" AutomationProperties.Name="取り消し">
+                            ToolTip="{l:Tr '直前の印の操作を取り消す（Ctrl+Z）'}" AutomationProperties.Name="{l:Tr '取り消し'}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE7A7;" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="#9CA3AF"/>
                             <StackPanel>
-                                <TextBlock Text="取り消し（Ctrl+Z）" Foreground="#9CA3AF" FontSize="11"/>
+                                <TextBlock Text="{l:Tr '取り消し（Ctrl+Z）'}" Foreground="#9CA3AF" FontSize="11"/>
                                 <TextBlock Text="{Binding UndoText}" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,0" HorizontalAlignment="Left"/>
                             </StackPanel>
                         </DockPanel>

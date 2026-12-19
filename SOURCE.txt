@@ -1,11 +1,11 @@
-ENJOYPC MOVIES 1.0.0 — ソースの入手先
+ENJOYPC MOVIES 1.1.0 — ソースの入手先
 =====================================================================
 
 この ZIP の中のプログラムを作ったソースは、次のとおりです。
 GPL v3 の 6 条にしたがい、ZIP と同じ場所（GitHub の Release）に、ソースの写しも置きます。
 
 1. ENJOYPC MOVIES 本体（C# / WPF）
-   ソース：https://github.com/enjoypclife/enjoypc-movies（タグ v1.0.0）
+   ソース：https://github.com/enjoypclife/enjoypc-movies（タグ v1.1.0）
 
 2. FFmpeg（ffmpeg.exe・ffprobe.exe・avcodec-63.dll など）
    版：n9.1-36-g6a99270c64（FFmpeg のコミット 6a99270c64693cc15df80e2fc8ce6b1628a954b5）

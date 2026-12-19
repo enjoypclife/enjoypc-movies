@@ -44,6 +44,8 @@ namespace EnjoypcMovies.ViewModels
     {
         public string Path { get; }
         public FolderNode(string path, long count) { Path = path; _count = count; }
+        /// <summary>監視フォルダーか（左の欄に目の印を出す）。</summary>
+        public bool IsWatched { get; init; }
         [ObservableProperty] private long _count;
         [ObservableProperty] private bool _isSelected;
     }
@@ -79,8 +81,8 @@ namespace EnjoypcMovies.ViewModels
     {
         public static readonly (string Name, string Hex)[] GroupColors =
         {
-            ("青", "#4A90E2"), ("緑", "#4AE28A"), ("黄", "#E2B84A"), ("紫", "#A04AE2"),
-            ("水色", "#4AD9E2"), ("ピンク", "#E24AA6"), ("黄緑", "#8AE24A"), ("灰色", TagGroupItem.NoGroupColor)
+            (L.T("青"), "#4A90E2"), (L.T("緑"), "#4AE28A"), (L.T("黄"), "#E2B84A"), (L.T("紫"), "#A04AE2"),
+            (L.T("水色"), "#4AD9E2"), (L.T("ピンク"), "#E24AA6"), (L.T("黄緑"), "#8AE24A"), (L.T("灰色"), TagGroupItem.NoGroupColor)
         };
 
         private readonly SemaphoreSlim _opGate = new(1, 1);
@@ -149,7 +151,7 @@ namespace EnjoypcMovies.ViewModels
         [ObservableProperty] private SortSourceKind _sourceKind = SortSourceKind.Unsorted;
         [ObservableProperty] private string? _sourceFolder;
         [ObservableProperty] private long? _sourceLabelId;
-        [ObservableProperty] private string _sourceTitle = "未仕分け";
+        [ObservableProperty] private string _sourceTitle = L.T("未仕分け");
         [ObservableProperty] private long _unsortedCount;
         [ObservableProperty] private long _laterCount;
         public bool IsUnsortedSource => SourceKind == SortSourceKind.Unsorted;
@@ -171,7 +173,7 @@ namespace EnjoypcMovies.ViewModels
         // ===== パレット・取り消し =====
         [ObservableProperty] private PaletteTab? _selectedTab;
         [ObservableProperty] private string _newTagText = "";
-        [ObservableProperty] private string _undoText = "取り消すものはありません";
+        [ObservableProperty] private string _undoText = L.T("取り消すものはありません");
         [ObservableProperty] private bool _canUndo;
         public bool HasOtherTags => OtherTags.Count > 0;
 
@@ -294,7 +296,7 @@ namespace EnjoypcMovies.ViewModels
             }
             catch (Exception ex)
             {
-                Main.StatusBarText = $"仕分けの画面を読めませんでした: {ex.Message}";
+                Main.StatusBarText = L.F("仕分けの画面を読めませんでした: {0}", ex.Message);
             }
         }
 
@@ -322,7 +324,7 @@ namespace EnjoypcMovies.ViewModels
                 Fill(node, g.Id);
                 GroupNodes.Add(node);
             }
-            var none = new TagGroupNode(null, "グループなし", TagGroupItem.NoGroupColor) { IsExpanded = !_noGroupCollapsed };
+            var none = new TagGroupNode(null, L.T("グループなし"), TagGroupItem.NoGroupColor) { IsExpanded = !_noGroupCollapsed };
             Fill(none, null);
             GroupNodes.Add(none);
         }
@@ -333,7 +335,7 @@ namespace EnjoypcMovies.ViewModels
             bool hadTab = SelectedTab != null;
             Tabs.Clear();
             foreach (var g in _groups) Tabs.Add(new PaletteTab(g.Id, g.Name, g.ColorHex));
-            Tabs.Add(new PaletteTab(null, "なし", TagGroupItem.NoGroupColor));
+            Tabs.Add(new PaletteTab(null, L.T("なし"), TagGroupItem.NoGroupColor));
             // タブは作り直した新しい物なので、同じグループのタブを選び直す。
             SelectedTab = (hadTab ? Tabs.FirstOrDefault(t => t.GroupId == keep) : null) ?? Tabs[0];
         }
@@ -345,7 +347,7 @@ namespace EnjoypcMovies.ViewModels
             {
                 long n = 0;
                 try { n = await Db.CountVideosAsync(new DatabaseService.VideoQuery(FolderPath: folder)); } catch { /* 数えられなくても一覧は出す */ }
-                nodes.Add(new FolderNode(folder, n) { IsSelected = SourceKind == SortSourceKind.Folder && string.Equals(SourceFolder, folder, StringComparison.OrdinalIgnoreCase) });
+                nodes.Add(new FolderNode(folder, n) { IsWatched = Main.IsWatched(folder), IsSelected = SourceKind == SortSourceKind.Folder && string.Equals(SourceFolder, folder, StringComparison.OrdinalIgnoreCase) });
             }
             FolderNodes.Clear();
             foreach (var n in nodes) FolderNodes.Add(n);
@@ -401,7 +403,7 @@ namespace EnjoypcMovies.ViewModels
         private async void OnSelectionChanged()
         {
             int n = Selection.Count;
-            SelectionText = n == 0 ? "" : $"{n:N0} 本を選んでいます";
+            SelectionText = n == 0 ? "" : L.F("{0}を選んでいます", L.Videos(n));
             HasSelection = n > 0;
             RefreshSuggestions();
             await RefreshSelectionStateAsync();
@@ -443,26 +445,45 @@ namespace EnjoypcMovies.ViewModels
                 if (gen != _selectionGen) return;
                 _selLabelCounts = d;
             }
-            catch (Exception ex) { Main.StatusBarText = $"タグの付き具合を読めませんでした: {ex.Message}"; }
+            catch (Exception ex) { Main.StatusBarText = L.F("タグの付き具合を読めませんでした: {0}", ex.Message); }
             UpdateSlotStates();
         }
 
         // ===== 場所を選ぶ =====
 
-        public Task ShowUnsortedAsync() => SelectSourceAsync(SortSourceKind.Unsorted, null, null, "未仕分け");
-        public Task ShowLaterAsync() => SelectSourceAsync(SortSourceKind.Later, null, null, "あとで");
+        public Task ShowUnsortedAsync() => SelectSourceAsync(SortSourceKind.Unsorted, null, null, L.T("未仕分け"));
+        public Task ShowLaterAsync() => SelectSourceAsync(SortSourceKind.Later, null, null, L.T("あとで"));
         public Task ShowFolderAsync(FolderNode f) => SelectSourceAsync(SortSourceKind.Folder, f.Path, null, f.Path);
-        public Task ShowTagAsync(TagNode t) => SelectSourceAsync(SortSourceKind.Tag, null, t.Label.Id, $"タグ「{t.Name}」");
+        public Task ShowTagAsync(TagNode t) => SelectSourceAsync(SortSourceKind.Tag, null, t.Label.Id, L.F("タグ「{0}」", t.Name));
 
-        public Task ShowSimilarAsync() => SelectSourceAsync(SortSourceKind.Similar, null, null, "似た動画");
+        public Task ShowSimilarAsync() => SelectSourceAsync(SortSourceKind.Similar, null, null, L.T("似た動画"));
+
+        /// <summary>
+        /// 窓に落として登録するフォルダーを見せる（folder が null なら「未仕分け」。いくつものフォルダーを落としたとき）。
+        /// 左の「動画のフォルダー」に無い（監視に入れていない）フォルダーでも、そのフォルダーの中の動画を出す。
+        /// 仕分けの画面がまだ見えていないときは、場所だけ決めておき、見せたとき（OnShownAsync）に読む。
+        /// </summary>
+        public Task ShowDroppedAsync(string? folder)
+        {
+            var kind = folder != null ? SortSourceKind.Folder : SortSourceKind.Unsorted;
+            string title = folder ?? L.T("未仕分け");
+            if (IsShown) return SelectSourceAsync(kind, folder, null, title);
+            ApplySource(kind, folder, null, title);
+            return Task.CompletedTask;
+        }
 
         private async Task SelectSourceAsync(SortSourceKind kind, string? folder, long? labelId, string title)
+        {
+            ApplySource(kind, folder, labelId, title);
+            await ReloadListAsync();
+        }
+
+        private void ApplySource(SortSourceKind kind, string? folder, long? labelId, string title)
         {
             SourceKind = kind; SourceFolder = folder; SourceLabelId = labelId; SourceTitle = title;
             if (kind != SortSourceKind.Similar) LeaveSimilar();
             foreach (var f in FolderNodes) f.IsSelected = kind == SortSourceKind.Folder && string.Equals(f.Path, folder, StringComparison.OrdinalIgnoreCase);
             foreach (var t in _tagNodes.Values) t.IsSelected = kind == SortSourceKind.Tag && t.Label.Id == labelId;
-            await ReloadListAsync();
         }
 
         private DatabaseService.VideoQuery BuildQuery() => new(
@@ -486,16 +507,16 @@ namespace EnjoypcMovies.ViewModels
         {
             if (IsSimilarSource) return;
             int faded = Pager.Cards.Count(c => c.IsDone);
-            ListSummary = faded > 0 ? $"表示中 {Pager.Total:N0} 本（うすい {faded:N0} 本は、次に読み直すと消えます）" : $"表示中 {Pager.Total:N0} 本";
+            ListSummary = faded > 0 ? L.F("表示中 {0}（うすい {1}は、次に読み直すと消えます）", L.Videos(Pager.Total), L.Videos(faded)) : L.F("表示中 {0}", L.Videos(Pager.Total));
             IsEmptyList = Pager.Total == 0 && !Pager.IsLoading;
         }
 
         public string EmptyMessage => SourceKind switch
         {
-            SortSourceKind.Unsorted => "未仕分けの動画はありません。おつかれさまです。",
-            SortSourceKind.Later => "「あとで」にした動画はありません。",
-            SortSourceKind.Similar => IsSimilarBusy ? "" : (SimilarStatus.Length > 0 ? SimilarStatus : "似た動画は見つかりませんでした。"),
-            _ => "ここには動画がありません。"
+            SortSourceKind.Unsorted => L.T("未仕分けの動画はありません。おつかれさまです。"),
+            SortSourceKind.Later => L.T("「あとで」にした動画はありません。"),
+            SortSourceKind.Similar => IsSimilarBusy ? "" : (SimilarStatus.Length > 0 ? SimilarStatus : L.T("似た動画は見つかりませんでした。")),
+            _ => L.T("ここには動画がありません。")
         };
 
         /// <summary>この場所の条件に、まだ合っているか。合わなくなった動画は「うすく」して、読み直すまで残す。</summary>
@@ -525,7 +546,7 @@ namespace EnjoypcMovies.ViewModels
                 Selection.AnchorId = Pager.Cards.FirstOrDefault()?.Id;
                 Selection.LeadId = Selection.AnchorId;
             }
-            catch (Exception ex) { Main.StatusBarText = $"すべてを選べませんでした: {ex.Message}"; }
+            catch (Exception ex) { Main.StatusBarText = L.F("すべてを選べませんでした: {0}", ex.Message); }
         }
 
         public void ClearSelection() => Selection.Clear();
@@ -544,7 +565,7 @@ namespace EnjoypcMovies.ViewModels
         private bool NeedSelection(List<long> ids)
         {
             if (ids.Count > 0) return true;
-            Main.StatusBarText = "先に一覧で動画を選んでください。";
+            Main.StatusBarText = L.T("先に一覧で動画を選んでください。");
             return false;
         }
 
@@ -558,7 +579,7 @@ namespace EnjoypcMovies.ViewModels
             catch (Exception ex)
             {
                 AppLog.Write($"仕分けの操作に失敗しました: {ex}");
-                Main.StatusBarText = $"操作できませんでした: {ex.Message}";
+                Main.StatusBarText = L.F("操作できませんでした: {0}", ex.Message);
             }
             finally { _opGate.Release(); }
         }
@@ -600,7 +621,7 @@ namespace EnjoypcMovies.ViewModels
             var label = Slots.FirstOrDefault(s => s.Number == number)?.Label;
             if (label == null)
             {
-                Main.StatusBarText = $"枠 {number} は空です。「＋ タグを置く」から置けます。";
+                Main.StatusBarText = L.F("枠 {0} は空です。「＋ タグを置く」から置けます。", number);
                 return Task.CompletedTask;
             }
             return ToggleLabelAsync(label);
@@ -621,8 +642,8 @@ namespace EnjoypcMovies.ViewModels
                 _selLabelCounts[label.Id] = added ? ids.Count : 0;
                 UpdateSlotStates();
                 Main.StatusBarText = added
-                    ? $"タグ「{label.Name}」を {n:N0} 本に付けました。"
-                    : $"タグ「{label.Name}」を {n:N0} 本から外しました。";
+                    ? L.F("タグ「{0}」を {1}に付けました。", label.Name, L.Videos(n))
+                    : L.F("タグ「{0}」を {1}から外しました。", label.Name, L.Videos(n));
                 AfterChange();
             });
         }
@@ -641,7 +662,7 @@ namespace EnjoypcMovies.ViewModels
                 AdjustLabelCount(label.Id, n);
                 _selLabelCounts[label.Id] = ids.Count;
                 UpdateSlotStates();
-                Main.StatusBarText = $"タグ「{label.Name}」を {n:N0} 本に付けました。";
+                Main.StatusBarText = L.F("タグ「{0}」を {1}に付けました。", label.Name, L.Videos(n));
                 AfterChange();
             });
         }
@@ -657,7 +678,7 @@ namespace EnjoypcMovies.ViewModels
                 bool target = !all;
                 int n = await Main.Undo.SetFavoriteAsync(ids, target);
                 Mutate(ids, c => { if (c.IsFavorite == target) return false; c.IsFavorite = target; return true; });
-                Main.StatusBarText = target ? $"{n:N0} 本をお気に入りにしました。" : $"{n:N0} 本をお気に入りから外しました。";
+                Main.StatusBarText = target ? L.F("{0}をお気に入りにしました。", L.Videos(n)) : L.F("{0}をお気に入りから外しました。", L.Videos(n));
                 AfterChange();
             });
         }
@@ -673,7 +694,7 @@ namespace EnjoypcMovies.ViewModels
                 var target = all ? WatchStatus.Unwatched : WatchStatus.PlanToWatch;
                 int n = await Main.Undo.SetStatusAsync(ids, target);
                 Mutate(ids, c => { if (c.Status == target) return false; c.Status = target; return true; });
-                Main.StatusBarText = target == WatchStatus.PlanToWatch ? $"{n:N0} 本を「あとで」にしました。" : $"{n:N0} 本を「あとで」から外しました。";
+                Main.StatusBarText = target == WatchStatus.PlanToWatch ? L.F("{0}を「あとで」にしました。", L.Videos(n)) : L.F("{0}を「あとで」から外しました。", L.Videos(n));
                 AdvanceIfSingle(ids);
                 AfterChange();
             });
@@ -688,7 +709,7 @@ namespace EnjoypcMovies.ViewModels
             {
                 int n = await Main.Undo.SetStatusAsync(ids, WatchStatus.Trash);
                 Mutate(ids, c => { if (c.Status == WatchStatus.Trash) return false; c.Status = WatchStatus.Trash; return true; });
-                Main.StatusBarText = $"{n:N0} 本を「いらない」にしました（元の動画は消えません。Ctrl+Z で戻せます）。";
+                Main.StatusBarText = L.F("{0}を「いらない」にしました（元の動画は消えません。Ctrl+Z で戻せます）。", L.Videos(n));
                 AdvanceIfSingle(ids);
                 AfterChange();
             });
@@ -763,7 +784,7 @@ namespace EnjoypcMovies.ViewModels
         {
             string? d = Main.Undo.LastDescription;
             CanUndo = d != null;
-            UndoText = d ?? "取り消すものはありません";
+            UndoText = d ?? L.T("取り消すものはありません");
         }
 
         public async Task UndoAsync()
@@ -775,13 +796,13 @@ namespace EnjoypcMovies.ViewModels
                 catch (Exception ex)
                 {
                     AppLog.Write($"取り消せませんでした: {ex}");
-                    Main.StatusBarText = $"取り消せませんでした（{ex.Message}）。もう一度試せます。";
+                    Main.StatusBarText = L.F("取り消せませんでした（{0}）。もう一度試せます。", ex.Message);
                     return;
                 }
-                if (r == null) { Main.StatusBarText = "取り消すものはありません。"; return; }
+                if (r == null) { Main.StatusBarText = L.T("取り消すものはありません。"); return; }
                 ApplyChangeToCards(r.Applied);
                 await RefreshSelectionStateAsync();
-                Main.StatusBarText = $"取り消しました：{r.Description}";
+                Main.StatusBarText = L.F("取り消しました：{0}", r.Description);
                 AfterChange(recountDelayMs: 0);   // 読み込んでいない動画ぶんの数のずれを、すぐそろえる
             });
         }
@@ -834,10 +855,10 @@ namespace EnjoypcMovies.ViewModels
                     AdjustLabelCount(label.Id, n);
                     _selLabelCounts[label.Id] = ids.Count;
                     UpdateSlotStates();
-                    Main.StatusBarText = $"タグ「{label.Name}」を作って、{n:N0} 本に付けました。";
+                    Main.StatusBarText = L.F("タグ「{0}」を作って、{1}に付けました。", label.Name, L.Videos(n));
                     AfterChange();
                 }
-                else Main.StatusBarText = $"タグ「{label.Name}」を作りました。";
+                else Main.StatusBarText = L.F("タグ「{0}」を作りました。", label.Name);
             });
         }
 
@@ -896,7 +917,7 @@ namespace EnjoypcMovies.ViewModels
 
         public async Task DeleteGroupAsync(long groupId)
         {
-            try { await Db.DeleteTagGroupAsync(groupId); await AfterTagStructureChangeAsync(true); Main.StatusBarText = "グループを消しました（中のタグは「グループなし」へ移りました）。"; }
+            try { await Db.DeleteTagGroupAsync(groupId); await AfterTagStructureChangeAsync(true); Main.StatusBarText = L.T("グループを消しました（中のタグは「グループなし」へ移りました）。"); }
             catch (Exception ex) { Main.StatusBarText = ex.Message; }
         }
 
@@ -906,9 +927,9 @@ namespace EnjoypcMovies.ViewModels
             {
                 await Db.RenameLabelAsync(labelId, name);
                 // 見ているタグなら、見出しの名前も新しくする。
-                if (SourceKind == SortSourceKind.Tag && SourceLabelId == labelId) SourceTitle = $"タグ「{name}」";
+                if (SourceKind == SortSourceKind.Tag && SourceLabelId == labelId) SourceTitle = L.F("タグ「{0}」", name);
                 await AfterTagStructureChangeAsync(true);
-                Main.StatusBarText = "タグの名前を変えました。";
+                Main.StatusBarText = L.T("タグの名前を変えました。");
             }
             catch (Exception ex) { Main.StatusBarText = ex.Message; }
         }
@@ -922,9 +943,9 @@ namespace EnjoypcMovies.ViewModels
                 bool wasSource = SourceKind == SortSourceKind.Tag && SourceLabelId == source.Id;
                 if (wasSource) await ShowUnsortedAsync();
                 await AfterTagStructureChangeAsync(!wasSource);   // 見ていたタグなら、上で読み直し済み（2 回読まない）
-                Main.StatusBarText = $"「{source.Name}」を「{target.Name}」にまとめました。";
+                Main.StatusBarText = L.F("「{0}」を「{1}」にまとめました。", source.Name, target.Name);
             }
-            catch (Exception ex) { Main.StatusBarText = $"まとめられませんでした: {ex.Message}"; }
+            catch (Exception ex) { Main.StatusBarText = L.F("まとめられませんでした: {0}", ex.Message); }
         }
 
         public async Task DeleteTagAsync(LabelItem label)
@@ -936,9 +957,9 @@ namespace EnjoypcMovies.ViewModels
                 bool wasSource = SourceKind == SortSourceKind.Tag && SourceLabelId == label.Id;
                 if (wasSource) await ShowUnsortedAsync();
                 await AfterTagStructureChangeAsync(!wasSource);   // 見ていたタグなら、上で読み直し済み（2 回読まない）
-                Main.StatusBarText = "タグを消しました（動画は消えません）。";
+                Main.StatusBarText = L.T("タグを消しました（動画は消えません）。");
             }
-            catch (Exception ex) { Main.StatusBarText = $"タグを消せませんでした: {ex.Message}"; }
+            catch (Exception ex) { Main.StatusBarText = L.F("タグを消せませんでした: {0}", ex.Message); }
         }
 
         public async Task MoveTagToGroupAsync(long labelId, long? groupId)
@@ -976,17 +997,17 @@ namespace EnjoypcMovies.ViewModels
         {
             Suggestions.Clear();
             int n = Selection.Count;
-            if (n == 0) { SuggestionHint = "動画を選ぶと、候補が出ます。"; return; }
-            if (n > 2000) { SuggestionHint = "たくさん選んでいるときは、候補を出しません。"; return; }
+            if (n == 0) { SuggestionHint = L.T("動画を選ぶと、候補が出ます。"); return; }
+            if (n > 2000) { SuggestionHint = L.T("たくさん選んでいるときは、候補を出しません。"); return; }
             var vids = new List<SuggestVideo>(n);
             foreach (long id in Selection.Ids)
             {
                 var c = FindCard(id);
-                if (c == null) { SuggestionHint = "読み込んでいない動画を選んでいるときは、候補を出しません。"; return; }
+                if (c == null) { SuggestionHint = L.T("読み込んでいない動画を選んでいるときは、候補を出しません。"); return; }
                 vids.Add(new SuggestVideo(c.FilePath, c.Model.Height, c.Model.DurationSec, c.Labels.Select(l => l.Id).ToHashSet()));
             }
             foreach (var s in TagSuggester.Suggest(vids, Main.RegisteredFolders, _labels)) Suggestions.Add(s);
-            SuggestionHint = Suggestions.Count == 0 ? (n == 1 ? "この動画に合う候補はありません。" : "選んだ動画に共通する候補はありません。") : "";
+            SuggestionHint = Suggestions.Count == 0 ? (n == 1 ? L.T("この動画に合う候補はありません。") : L.T("選んだ動画に共通する候補はありません。")) : "";
         }
 
         /// <summary>候補をクリック：今あるタグなら選んだ動画に付ける。「新しいタグ」なら、作って付ける。</summary>
@@ -1018,7 +1039,7 @@ namespace EnjoypcMovies.ViewModels
             }
             catch (Exception ex)
             {
-                Main.StatusBarText = $"フォルダー名の候補を調べられませんでした: {ex.Message}";
+                Main.StatusBarText = L.F("フォルダー名の候補を調べられませんでした: {0}", ex.Message);
                 return null;
             }
         }
@@ -1030,12 +1051,12 @@ namespace EnjoypcMovies.ViewModels
             await RunOpAsync(async () =>
             {
                 int n = await Main.Undo.AddLabelsAsync(plan.Pairs,
-                    $"フォルダー名のタグを {plan.VideoCount:N0} 本に付けた（{plan.TagCount:N0} 種類）");
+                    L.F("フォルダー名のタグを {0}に付けた（{1:N0} 種類）", L.Videos(plan.VideoCount), plan.TagCount));
                 var change = new DatabaseService.MarkChange();
                 change.AddLabels.AddRange(plan.Pairs);
                 ApplyChangeToCards(change);
                 await RefreshSelectionStateAsync();
-                Main.StatusBarText = $"フォルダー名から、{plan.VideoCount:N0} 本に {plan.TagCount:N0} 種類のタグを付けました（Ctrl+Z で戻せます）。";
+                Main.StatusBarText = L.F("フォルダー名から、{0}に {1:N0} 種類のタグを付けました（Ctrl+Z で戻せます）。", L.Videos(plan.VideoCount), plan.TagCount);
                 AfterChange(recountDelayMs: 0);
             });
         }
@@ -1076,7 +1097,7 @@ namespace EnjoypcMovies.ViewModels
             _similarById.Clear();
             IsSimilarBusy = true;
             SimilarProgress = 0;
-            SimilarStatus = "準備しています…";
+            SimilarStatus = L.T("準備しています…");
             ListSummary = "";
             IsEmptyList = false;
             OnPropertyChanged(nameof(EmptyMessage));
@@ -1092,7 +1113,7 @@ namespace EnjoypcMovies.ViewModels
                 _similarFindTask = findTask;
                 var groups = await findTask;
                 cts.Token.ThrowIfCancellationRequested();
-                SimilarStatus = "一覧を作っています…";
+                SimilarStatus = L.T("一覧を作っています…");
                 var ids = groups.SelectMany(g => g.Members.Select(m => m.Id)).ToList();
                 var items = await Task.Run(() => Db.GetVideosByIdsAsync(ids, AppPaths.ThumbnailRoot, cts.Token), cts.Token);
                 if (!ReferenceEquals(_similarCts, cts)) return;
@@ -1109,24 +1130,24 @@ namespace EnjoypcMovies.ViewModels
                     members.Remove(best);
                     members.Insert(0, best);
                     var group = members;
-                    members[0].Header = new ListHeader($"{members.Count} 本・いちばん良いのは {best.FileName}",
-                        "残すもの以外をいらないに", new AsyncRelayCommand(() => TrashOthersAsync(group)));
+                    members[0].Header = new ListHeader(L.F("{0}・いちばん良いのは {1}", L.Videos(members.Count), best.FileName),
+                        L.T("残すもの以外をいらないに"), new AsyncRelayCommand(() => TrashOthersAsync(group)));
                     cards.AddRange(members);
                     groupCount++;
                 }
                 foreach (var c in cards) _similarById[c.Id] = c;
                 SimilarCards.AddRange(cards);
-                ListSummary = groupCount == 0 ? "" : $"{groupCount:N0} まとまり・{cards.Count:N0} 本";
-                SimilarStatus = groupCount == 0 ? "似た動画は見つかりませんでした。" : $"{groupCount:N0} まとまりが見つかりました。";
+                ListSummary = groupCount == 0 ? "" : L.F("{0}・{1}", L.N(groupCount, "まとまり", "group", "groups"), L.Videos(cards.Count));
+                SimilarStatus = groupCount == 0 ? L.T("似た動画は見つかりませんでした。") : L.F("{0}が見つかりました。", L.N(groupCount, "まとまり", "group", "groups"));
             }
             catch (OperationCanceledException)
             {
-                if (ReferenceEquals(_similarCts, cts)) SimilarStatus = "途中で止めました。もう一度開くと、調べた分は覚えているので、続きから速く進みます。";
+                if (ReferenceEquals(_similarCts, cts)) SimilarStatus = L.T("途中で止めました。もう一度開くと、調べた分は覚えているので、続きから速く進みます。");
             }
             catch (Exception ex)
             {
                 AppLog.Write($"似た動画を探せませんでした: {ex}");
-                SimilarStatus = $"探せませんでした: {ex.Message}";
+                SimilarStatus = L.F("探せませんでした: {0}", ex.Message);
             }
             finally
             {
@@ -1143,12 +1164,12 @@ namespace EnjoypcMovies.ViewModels
         public async Task TrashOthersAsync(IReadOnlyList<VideoCardViewModel> group)
         {
             var ids = group.Where(c => !c.IsKeep && c.Status != WatchStatus.Trash).Select(c => c.Id).ToList();
-            if (ids.Count == 0) { Main.StatusBarText = "いらないにするものはありません。"; return; }
+            if (ids.Count == 0) { Main.StatusBarText = L.T("いらないにするものはありません。"); return; }
             await RunOpAsync(async () =>
             {
                 int n = await Main.Undo.SetStatusAsync(ids, WatchStatus.Trash);
                 Mutate(ids, c => { if (c.Status == WatchStatus.Trash) return false; c.Status = WatchStatus.Trash; return true; });
-                Main.StatusBarText = $"残す 1 本以外の {n:N0} 本を「いらない」にしました（元の動画は消えません。Ctrl+Z で戻せます）。";
+                Main.StatusBarText = L.F("残す 1 本以外の {0}を「いらない」にしました（元の動画は消えません。Ctrl+Z で戻せます）。", L.Videos(n));
                 AfterChange();
             });
         }

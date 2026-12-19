@@ -105,19 +105,19 @@ namespace EnjoypcMovies.Views
             if (sceneAt.HasValue)
             {
                 string t = TimeSpan.FromSeconds(sceneAt.Value).ToString(sceneAt.Value >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
-                menu.Items.Add(Item($"この場面（{t}）から再生", () => PlayRequested?.Invoke(card, sceneAt.Value, false)));
+                menu.Items.Add(Item(L.F("この場面（{0}）から再生", t), () => PlayRequested?.Invoke(card, sceneAt.Value, false)));
             }
-            menu.Items.Add(Item("再生（Enter）", () => PlayRequested?.Invoke(card, 0, true)));
-            menu.Items.Add(Item("場所を開く（E）", () => vm.Main.RevealInExplorer(card)));
+            menu.Items.Add(Item(L.T("再生（Enter）"), () => PlayRequested?.Invoke(card, 0, true)));
+            menu.Items.Add(Item(L.T("場所を開く（E）"), () => vm.Main.RevealInExplorer(card)));
             menu.Items.Add(new Separator());
 
-            menu.Items.Add(Item("お気に入り（F）", () => _ = vm.ToggleFavoriteAsync(), targets.All(t => t.IsFavorite)));
-            menu.Items.Add(Item("あとで（L）", () => _ = vm.ToggleLaterAsync(), targets.All(t => t.Status == WatchStatus.PlanToWatch)));
-            menu.Items.Add(Item("いらない（Del）", () => _ = vm.TrashAsync(), targets.All(t => t.Status == WatchStatus.Trash)));
+            menu.Items.Add(Item(L.T("お気に入り（F）"), () => _ = vm.ToggleFavoriteAsync(), targets.All(t => t.IsFavorite)));
+            menu.Items.Add(Item(L.T("あとで（L）"), () => _ = vm.ToggleLaterAsync(), targets.All(t => t.Status == WatchStatus.PlanToWatch)));
+            menu.Items.Add(Item(L.T("いらない（Del）"), () => _ = vm.TrashAsync(), targets.All(t => t.Status == WatchStatus.Trash)));
             menu.Items.Add(new Separator());
 
-            var tags = new MenuItem { Header = "タグ" };
-            foreach (var g in vm.Groups.Select(x => (Id: (long?)x.Id, x.Name)).Append((Id: (long?)null, Name: "グループなし")))
+            var tags = new MenuItem { Header = L.T("タグ") };
+            foreach (var g in vm.Groups.Select(x => (Id: (long?)x.Id, x.Name)).Append((Id: (long?)null, Name: L.T("グループなし"))))
             {
                 var inGroup = vm.AllTags.Where(l => l.GroupId == g.Id).ToList();
                 if (inGroup.Count == 0) continue;
@@ -131,10 +131,10 @@ namespace EnjoypcMovies.Views
                 tags.Items.Add(sub);
             }
             menu.Items.Add(tags);
-            menu.Items.Add(Item("新しいタグを付ける…（Ctrl+T）", () => vm.RequestFocusTagBox()));
+            menu.Items.Add(Item(L.T("新しいタグを付ける…（Ctrl+T）"), () => vm.RequestFocusTagBox()));
 
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("選択を解除（Esc）", () => vm.ClearSelection()));
+            menu.Items.Add(Item(L.T("選択を解除（Esc）"), () => vm.ClearSelection()));
             return menu;
         }
 
@@ -156,19 +156,19 @@ namespace EnjoypcMovies.Views
         private async void FolderTags_Click(object sender, RoutedEventArgs e)
         {
             if (Vm is not { } vm || Owner is not { } owner) return;
-            if (vm.IsSimilarSource) { vm.Main.StatusBarText = "似た動画の画面では、フォルダー名から付けられません。未仕分けなどの一覧で使ってください。"; return; }
+            if (vm.IsSimilarSource) { vm.Main.StatusBarText = L.T("似た動画の画面では、フォルダー名から付けられません。未仕分けなどの一覧で使ってください。"); return; }
             var plan = await vm.PlanFolderTagsAsync();
             if (plan == null) return;
             if (plan.IsEmpty)
             {
-                MessageBox.Show(owner, "付けられるタグがありません。\n\n動画のあるフォルダーの名前が、今あるタグと同じ名前のときだけ付けられます（タグは勝手に作りません）。",
-                    "フォルダー名から付ける", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(owner, L.T("付けられるタグがありません。\n\n動画のあるフォルダーの名前が、今あるタグと同じ名前のときだけ付けられます（タグは勝手に作りません）。"),
+                    L.T("フォルダー名から付ける"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            string names = string.Join("、", plan.TagNames.Take(12)) + (plan.TagNames.Count > 12 ? $" ほか {plan.TagNames.Count - 12} 件" : "");
+            string names = string.Join(L.Comma, plan.TagNames.Take(12)) + (plan.TagNames.Count > 12 ? L.F(" ほか {0} 件", plan.TagNames.Count - 12) : "");
             var r = MessageBox.Show(owner,
-                $"{plan.VideoCount:N0} 本に、{plan.TagCount:N0} つのタグを付けます。\n\nタグ：{names}\n\n今の一覧のすべてが対象です。Ctrl+Z で、1 回で全部戻せます。",
-                "フォルダー名から付ける", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+                L.F("{0}に、{1}を付けます。\n\nタグ：{2}\n\n今の一覧のすべてが対象です。Ctrl+Z で、1 回で全部戻せます。", L.Videos(plan.VideoCount), L.N(plan.TagCount, "つのタグ", "tag", "tags"), names),
+                L.T("フォルダー名から付ける"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (r == MessageBoxResult.OK) await vm.ApplyFolderTagsAsync(plan);
             FocusHelper.LeaveTextBox(this);   // このあとの Ctrl+Z などが、すぐ使えるように
         }
@@ -182,8 +182,12 @@ namespace EnjoypcMovies.Views
         {
             if (Vm is not { } vm || (sender as FrameworkElement)?.DataContext is not FolderNode f) return;
             var menu = NewMenu();
-            menu.Items.Add(Item("もう一度スキャン", () => _ = vm.Main.RescanFolderAsync(f.Path)));
-            menu.Items.Add(Item("監視をやめる（動画の登録は残ります）", () => vm.Main.RemoveRegisteredFolder(f.Path)));
+            menu.Items.Add(Item(L.T("読み込み直す（増えた動画を足す）"), () => _ = vm.Main.RescanFolderAsync(f.Path)));
+            if (f.IsWatched)
+                menu.Items.Add(Item(L.T("監視をやめる（動画の登録は残ります）"), () => vm.Main.StopWatchingFolder(f.Path)));
+            else
+                menu.Items.Add(Item(L.T("監視する（増えた動画を自動で足す）"), () => vm.Main.StartWatchingFolder(f.Path)));
+            menu.Items.Add(Item(L.T("一覧から外す（動画の登録は残ります）"), () => vm.Main.RemoveFolderFromList(f.Path)));
             menu.PlacementTarget = (UIElement)sender;
             menu.IsOpen = true;
             e.Handled = true;
@@ -197,7 +201,7 @@ namespace EnjoypcMovies.Views
         private async void NewGroup_Click(object sender, RoutedEventArgs e)
         {
             if (Vm is not { } vm || Owner is not { } owner) return;
-            string? name = PromptWindow.Ask(owner, "新しいグループの名前を入れてください。");
+            string? name = PromptWindow.Ask(owner, L.T("新しいグループの名前を入れてください。"));
             if (!string.IsNullOrWhiteSpace(name)) await vm.CreateGroupAsync(name.Trim());
         }
 
@@ -205,26 +209,26 @@ namespace EnjoypcMovies.Views
         {
             if (Vm is not { } vm || (sender as FrameworkElement)?.DataContext is not TagGroupNode g || g.Id is not long gid) return;
             var menu = NewMenu();
-            menu.Items.Add(Item("名前を変える", async () =>
+            menu.Items.Add(Item(L.T("名前を変える"), async () =>
             {
                 if (Owner is not { } owner) return;
-                string? n = PromptWindow.Ask(owner, "グループの新しい名前を入れてください。", g.Name);
+                string? n = PromptWindow.Ask(owner, L.T("グループの新しい名前を入れてください。"), g.Name);
                 if (!string.IsNullOrWhiteSpace(n)) await vm.RenameGroupAsync(gid, n.Trim());
             }));
-            var color = new MenuItem { Header = "色" };
+            var color = new MenuItem { Header = L.T("色") };
             foreach (var (name, hex) in SortViewModel.GroupColors)
             {
                 var h = hex;
                 color.Items.Add(Item(name, () => _ = vm.SetGroupColorAsync(gid, h), string.Equals(g.ColorHex, hex, StringComparison.OrdinalIgnoreCase)));
             }
             menu.Items.Add(color);
-            menu.Items.Add(Item("上へ", () => _ = vm.MoveGroupAsync(gid, -1)));
-            menu.Items.Add(Item("下へ", () => _ = vm.MoveGroupAsync(gid, 1)));
+            menu.Items.Add(Item(L.T("上へ"), () => _ = vm.MoveGroupAsync(gid, -1)));
+            menu.Items.Add(Item(L.T("下へ"), () => _ = vm.MoveGroupAsync(gid, 1)));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("グループを消す（中のタグは「グループなし」へ）", () =>
+            menu.Items.Add(Item(L.T("グループを消す（中のタグは「グループなし」へ）"), () =>
             {
                 if (Owner is not { } owner) return;
-                var r = MessageBox.Show(owner, $"グループ「{g.Name}」を消します。\n中のタグと動画は消えません（タグは「グループなし」へ移ります）。", "グループを消す",
+                var r = MessageBox.Show(owner, L.F("グループ「{0}」を消します。\n中のタグと動画は消えません（タグは「グループなし」へ移ります）。", g.Name), L.T("グループを消す"),
                     MessageBoxButton.OKCancel, MessageBoxImage.Question);
                 if (r == MessageBoxResult.OK) _ = vm.DeleteGroupAsync(gid);
             }));
@@ -243,19 +247,19 @@ namespace EnjoypcMovies.Views
             if (Vm is not { } vm || (sender as FrameworkElement)?.DataContext is not TagNode t) return;
             var label = t.Label;
             var menu = NewMenu();
-            menu.Items.Add(Item("名前を変える", async () =>
+            menu.Items.Add(Item(L.T("名前を変える"), async () =>
             {
                 if (Owner is not { } owner) return;
-                string? n = PromptWindow.Ask(owner, "タグの新しい名前を入れてください。", label.Name);
+                string? n = PromptWindow.Ask(owner, L.T("タグの新しい名前を入れてください。"), label.Name);
                 if (!string.IsNullOrWhiteSpace(n) && n.Trim() != label.Name) await vm.RenameTagAsync(label.Id, n.Trim());
             }));
 
-            var merge = new MenuItem { Header = "ほかのタグにまとめる" };
+            var merge = new MenuItem { Header = L.T("ほかのタグにまとめる") };
             MenuItem MergeItem(LabelItem target) => Item(target.Name, () =>
             {
                 if (Owner is not { } owner) return;
-                var r = MessageBox.Show(owner, $"「{label.Name}」を「{target.Name}」にまとめます。\n「{label.Name}」が付いていた動画には「{target.Name}」が付き、「{label.Name}」はなくなります。",
-                    "タグをまとめる", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+                var r = MessageBox.Show(owner, L.F("「{0}」を「{1}」にまとめます。\n「{0}」が付いていた動画には「{1}」が付き、「{0}」はなくなります。", label.Name, target.Name),
+                    L.T("タグをまとめる"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
                 if (r == MessageBoxResult.OK) _ = vm.MergeTagAsync(label, target);
             });
             var others = vm.AllTags.Where(x => x.Id != label.Id).ToList();
@@ -270,14 +274,14 @@ namespace EnjoypcMovies.Views
                 {
                     var inGroup = others.Where(x => x.GroupId == g.Id).ToList();
                     if (inGroup.Count == 0) continue;
-                    var sub = new MenuItem { Header = $"{g.Name}（{inGroup.Count}）" };
+                    var sub = new MenuItem { Header = L.F("{0}（{1}）", g.Name, inGroup.Count) };
                     foreach (var o in inGroup) sub.Items.Add(MergeItem(o));
                     merge.Items.Add(sub);
                 }
                 var none = others.Where(x => x.GroupId == null).ToList();
                 if (none.Count > 0)
                 {
-                    var sub = new MenuItem { Header = $"グループなし（{none.Count}）" };
+                    var sub = new MenuItem { Header = L.F("グループなし（{0}）", none.Count) };
                     foreach (var o in none) sub.Items.Add(MergeItem(o));
                     merge.Items.Add(sub);
                 }
@@ -285,20 +289,20 @@ namespace EnjoypcMovies.Views
             merge.IsEnabled = merge.Items.Count > 0;
             menu.Items.Add(merge);
 
-            var move = new MenuItem { Header = "グループを移す" };
+            var move = new MenuItem { Header = L.T("グループを移す") };
             foreach (var g in vm.Groups)
             {
                 var gid = g.Id;
                 move.Items.Add(Item(g.Name, () => _ = vm.MoveTagToGroupAsync(label.Id, gid), label.GroupId == gid));
             }
-            move.Items.Add(Item("グループなし", () => _ = vm.MoveTagToGroupAsync(label.Id, null), label.GroupId == null));
+            move.Items.Add(Item(L.T("グループなし"), () => _ = vm.MoveTagToGroupAsync(label.Id, null), label.GroupId == null));
             menu.Items.Add(move);
 
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("タグを消す（動画は消えません）", () =>
+            menu.Items.Add(Item(L.T("タグを消す（動画は消えません）"), () =>
             {
                 if (Owner is not { } owner) return;
-                var r = MessageBox.Show(owner, $"タグ「{label.Name}」を消します。\n付いていた動画は消えません（このタグが外れるだけです）。", "タグを消す",
+                var r = MessageBox.Show(owner, L.F("タグ「{0}」を消します。\n付いていた動画は消えません（このタグが外れるだけです）。", label.Name), L.T("タグを消す"),
                     MessageBoxButton.OKCancel, MessageBoxImage.Question);
                 if (r == MessageBoxResult.OK) _ = vm.DeleteTagAsync(label);
             }));
@@ -343,14 +347,14 @@ namespace EnjoypcMovies.Views
         private void ShowEmptySlotMenu(SortViewModel vm, PaletteSlot slot, FrameworkElement target)
         {
             var menu = NewMenu();
-            menu.Items.Add(Item("新しいタグを作って置く…", () => vm.BeginNewTagInSlot(slot.Number)));
+            menu.Items.Add(Item(L.T("新しいタグを作って置く…"), () => vm.BeginNewTagInSlot(slot.Number)));
             if (vm.OtherTags.Count > 0)
             {
                 menu.Items.Add(new Separator());
                 foreach (var l in vm.OtherTags.ToList())
                 {
                     var label = l;
-                    menu.Items.Add(Item($"「{label.Name}」を置く", () => _ = vm.PlaceLabelAsync(label.Id, slot.Number)));
+                    menu.Items.Add(Item(L.F("「{0}」を置く", label.Name), () => _ = vm.PlaceLabelAsync(label.Id, slot.Number)));
                 }
             }
             menu.PlacementTarget = target;
@@ -363,8 +367,8 @@ namespace EnjoypcMovies.Views
             if (slot.Label == null) { ShowEmptySlotMenu(vm, slot, (FrameworkElement)sender); e.Handled = true; return; }
             var label = slot.Label;
             var menu = NewMenu();
-            menu.Items.Add(Item("この枠から外す（タグは残ります）", () => _ = vm.PlaceLabelAsync(label.Id, null)));
-            menu.Items.Add(Item("このタグの動画を見る", () =>
+            menu.Items.Add(Item(L.T("この枠から外す（タグは残ります）"), () => _ = vm.PlaceLabelAsync(label.Id, null)));
+            menu.Items.Add(Item(L.T("このタグの動画を見る"), () =>
             {
                 var node = vm.GroupNodes.SelectMany(g => g.Tags).FirstOrDefault(t => t.Label.Id == label.Id);
                 if (node != null) _ = vm.ShowTagAsync(node);

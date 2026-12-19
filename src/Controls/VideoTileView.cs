@@ -173,7 +173,7 @@ namespace EnjoypcMovies.Controls
             }
             if (card.IsLater || card.IsTrash)
             {
-                var t = Text(card.IsTrash ? "いらない" : "あとで", 11, card.IsTrash ? TrashBrush : LaterBrush, dpi);
+                var t = Text(card.IsTrash ? L.T("いらない") : L.T("あとで"), 11, card.IsTrash ? TrashBrush : LaterBrush, dpi);
                 var box = new Rect(bx, img.Y + 6, t.Width + 14, 22);
                 dc.DrawRoundedRectangle(BadgeBack, null, box, 4, 4);
                 dc.DrawText(t, new Point(box.X + 7, box.Y + (22 - t.Height) / 2));

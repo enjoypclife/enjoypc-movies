@@ -302,7 +302,7 @@ namespace EnjoypcMovies.Services
         {
             var candidates = await _db.GetSceneStripsWithMissingFilesAsync(_thumbnailRootDir, ct).ConfigureAwait(false);
             int repaired = 0, skipped = 0, failed = 0;
-            progress?.Report($"画像のない帯 {candidates.Count} 件を確認しました。");
+            progress?.Report(L.F("画像のない帯 {0} 件を確認しました。", candidates.Count));
             foreach (var work in candidates)
             {
                 ct.ThrowIfCancellationRequested();
@@ -313,7 +313,7 @@ namespace EnjoypcMovies.Services
                     if (strip != null)
                     {
                         repaired++;
-                        progress?.Report($"作り直し {repaired}/{candidates.Count}: {Path.GetFileName(work.FilePath)}");
+                        progress?.Report(L.F("作り直し {0}/{1}: {2}", repaired, candidates.Count, Path.GetFileName(work.FilePath)));
                     }
                     else failed++;
                 }
@@ -321,7 +321,7 @@ namespace EnjoypcMovies.Services
                 catch (Exception ex)
                 {
                     failed++;
-                    progress?.Report($"失敗: {Path.GetFileName(work.FilePath)} - {ex.Message}");
+                    progress?.Report(L.F("失敗: {0} - {1}", Path.GetFileName(work.FilePath), ex.Message));
                 }
             }
             return (candidates.Count, repaired, skipped, failed);
@@ -395,7 +395,7 @@ namespace EnjoypcMovies.Services
         private static async Task<string> RunProcessAsync(string exePath, IEnumerable<string> arguments, CancellationToken ct)
         {
             if (!File.Exists(exePath))
-                throw new FileNotFoundException($"必要な実行ファイルが見つかりません: {exePath}", exePath);
+                throw new FileNotFoundException(L.F("必要な実行ファイルが見つかりません: {0}", exePath), exePath);
 
             var psi = new ProcessStartInfo
             {
@@ -432,7 +432,7 @@ namespace EnjoypcMovies.Services
             string stdout = await stdoutTask.ConfigureAwait(false);
             string stderr = await stderrTask.ConfigureAwait(false);
             if (process.ExitCode != 0)
-                throw new InvalidOperationException($"{Path.GetFileName(exePath)} が終了コード {process.ExitCode} で失敗しました。{Environment.NewLine}{stderr.Trim()}");
+                throw new InvalidOperationException(L.F("{0} が終了コード {1} で失敗しました。{2}{3}", Path.GetFileName(exePath), process.ExitCode, Environment.NewLine, stderr.Trim()));
             return stdout;
         }
 
@@ -440,7 +440,7 @@ namespace EnjoypcMovies.Services
         private static async Task<byte[]> RunProcessBinaryAsync(string exePath, IEnumerable<string> arguments, byte[]? stdin, CancellationToken ct)
         {
             if (!File.Exists(exePath))
-                throw new FileNotFoundException($"必要な実行ファイルが見つかりません: {exePath}", exePath);
+                throw new FileNotFoundException(L.F("必要な実行ファイルが見つかりません: {0}", exePath), exePath);
 
             var psi = new ProcessStartInfo
             {
@@ -481,7 +481,7 @@ namespace EnjoypcMovies.Services
 
             string stderr = await stderrTask.ConfigureAwait(false);
             if (process.ExitCode != 0)
-                throw new InvalidOperationException($"{Path.GetFileName(exePath)} が終了コード {process.ExitCode} で失敗しました。{Environment.NewLine}{stderr.Trim()}");
+                throw new InvalidOperationException(L.F("{0} が終了コード {1} で失敗しました。{2}{3}", Path.GetFileName(exePath), process.ExitCode, Environment.NewLine, stderr.Trim()));
             return stdout.ToArray();
         }
 

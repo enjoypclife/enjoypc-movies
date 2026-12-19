@@ -30,7 +30,7 @@ namespace EnjoypcMovies.Services
         }
 
         /// <summary>今のDBの形の版。PRAGMA user_version に入れる。</summary>
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
 
         /// <summary>
         /// DBを作る・新しい形に移す。何度呼んでも同じ結果になる（IF NOT EXISTS と user_version で判定）。
@@ -39,6 +39,7 @@ namespace EnjoypcMovies.Services
         /// 版 3：タググループ・パレットの枠・スマートフォルダ・見た日時（watched_at）を足し、
         /// 仮想フォルダをタグに、評価 4〜5 をお気に入りに移す（MigrateToV3Async）。
         /// 版 4：一括削除した動画の場所（excluded_files）と、登録できなかった動画（scan_failures）を足す（MigrateToV4Async）。
+        /// 版 5：サーチでタグを選んだ回数（label_search_uses）を足す（MigrateToV5Async）。
         /// </summary>
         public async Task InitializeAsync(string? preMigrationBackupDirectory = null)
         {
@@ -185,6 +186,8 @@ namespace EnjoypcMovies.Services
             if (schemaVersion < 3) await MigrateToV3Async(conn);
             // 版 4 への移し（表を 2 つ足すだけ。1 つのトランザクション）。
             if (schemaVersion < 4) await MigrateToV4Async(conn);
+            // 版 5 への移し（表を 1 つ足すだけ。1 つのトランザクション）。
+            if (schemaVersion < 5) await MigrateToV5Async(conn);
         }
 
         public async Task CreateBackupAsync(string destinationPath, CancellationToken cancellationToken = default)
@@ -301,7 +304,7 @@ namespace EnjoypcMovies.Services
                 }
                 else if (video.SceneStrip != null)
                 {
-                    throw new ArgumentException("帯の画像の相対パスがありません。", nameof(stripRelativePath));
+                    throw new ArgumentException(L.T("帯の画像の相対パスがありません。"), nameof(stripRelativePath));
                 }
 
                 await tx.CommitAsync();
@@ -614,6 +617,19 @@ namespace EnjoypcMovies.Services
             return (results, lastKeys == null ? null : new VideoCursor(lastKeys));
         }
 
+        /// <summary>登録している動画のファイルの場所を全部（1.1.0 より前の設定から「登録したフォルダー」を作るときだけ使う）。</summary>
+        public async Task<List<string>> GetAllVideoPathsAsync(CancellationToken cancellationToken = default)
+        {
+            var list = new List<string>();
+            await using var conn = new SqliteConnection(_connectionString);
+            await conn.OpenAsync(cancellationToken);
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT file_path FROM videos";
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken)) list.Add(reader.GetString(0));
+            return list;
+        }
+
         public async Task<long> CountVideosAsync(VideoQuery query, CancellationToken cancellationToken = default)
         {
             await using var conn = new SqliteConnection(_connectionString);
@@ -787,7 +803,7 @@ namespace EnjoypcMovies.Services
         public async Task<LabelItem> CreateOrGetLabelAsync(string name, string colorHex = "#3B82F6", long? groupId = null)
         {
             name = (name ?? "").Trim();
-            if (name.Length == 0) throw new ArgumentException("タグの名前を入力してください。", nameof(name));
+            if (name.Length == 0) throw new ArgumentException(L.T("タグの名前を入力してください。"), nameof(name));
             await using var conn = new SqliteConnection(_connectionString);
             await conn.OpenAsync();
             await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync();
@@ -809,7 +825,7 @@ namespace EnjoypcMovies.Services
                 }
                 var item = await ReadLabelAsync(conn, tx, "WHERE l.name = $n", ("$n", name));
                 await tx.CommitAsync();
-                return item ?? throw new InvalidOperationException("タグを作れませんでした。");
+                return item ?? throw new InvalidOperationException(L.T("タグを作れませんでした。"));
             }
             catch { await tx.RollbackAsync(); throw; }
         }
@@ -1102,7 +1118,7 @@ namespace EnjoypcMovies.Services
         public async Task RenameLabelAsync(long labelId, string newName)
         {
             newName = (newName ?? "").Trim();
-            if (newName.Length == 0) throw new InvalidOperationException("タグの名前を入力してください。");
+            if (newName.Length == 0) throw new InvalidOperationException(L.T("タグの名前を入力してください。"));
             await using var conn = new SqliteConnection(_connectionString);
             await conn.OpenAsync();
             await using var cmd = conn.CreateCommand();
@@ -1112,7 +1128,7 @@ namespace EnjoypcMovies.Services
             try { await cmd.ExecuteNonQueryAsync(); }
             catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
             {
-                throw new InvalidOperationException($"「{newName}」という名前のタグはもうあります。まとめたいときは「まとめる」を使ってください。");
+                throw new InvalidOperationException(L.F("「{0}」という名前のタグはもうあります。まとめたいときは「まとめる」を使ってください。", newName));
             }
         }
 
@@ -1133,10 +1149,22 @@ namespace EnjoypcMovies.Services
                     c1.Parameters.AddWithValue("$s", sourceId);
                     await c1.ExecuteNonQueryAsync();
                 }
+                // サーチで選んだ回数は、まとめた先に足す（「よく使う」の並びが急に変わらないように）。
+                await using (var cu = conn.CreateCommand())
+                {
+                    cu.Transaction = tx;
+                    cu.CommandText = @"INSERT INTO label_search_uses (label_id, use_count, last_used_at)
+                                       SELECT $t, use_count, last_used_at FROM label_search_uses WHERE label_id = $s
+                                       ON CONFLICT(label_id) DO UPDATE SET use_count = use_count + excluded.use_count,
+                                           last_used_at = MAX(COALESCE(last_used_at, ''), COALESCE(excluded.last_used_at, ''));";
+                    cu.Parameters.AddWithValue("$t", targetId);
+                    cu.Parameters.AddWithValue("$s", sourceId);
+                    await cu.ExecuteNonQueryAsync();
+                }
                 await using (var c2 = conn.CreateCommand())
                 {
                     c2.Transaction = tx;
-                    c2.CommandText = "DELETE FROM labels WHERE id = $s;"; // video_labels は ON DELETE CASCADE
+                    c2.CommandText = "DELETE FROM labels WHERE id = $s;"; // video_labels・label_search_uses は ON DELETE CASCADE
                     c2.Parameters.AddWithValue("$s", sourceId);
                     await c2.ExecuteNonQueryAsync();
                 }

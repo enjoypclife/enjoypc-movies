@@ -124,6 +124,83 @@ public class SearchQueryParserTests
         Assert.Equal(new ResolutionNode(height), Root(q));
     }
 
+    // ===== 英語の書き方（日本語の書き方は、どちらの言語でもそのまま使える） =====
+
+    [Theory]
+    [InlineData("status:later", SearchState.Later)]
+    [InlineData("state:watched", SearchState.Watched)]
+    [InlineData("status:unwatched", SearchState.Unwatched)]
+    [InlineData("status:new", SearchState.Unwatched)]
+    [InlineData("STATUS:Unsorted", SearchState.Unsorted)]
+    [InlineData("status:unwanted", SearchState.Trash)]
+    [InlineData("status:trash", SearchState.Trash)]
+    [InlineData("status：later", SearchState.Later)]
+    [InlineData("状態:later", SearchState.Later)]
+    [InlineData("status:あとで", SearchState.Later)]
+    public void 状態_英語(string q, SearchState expected)
+    {
+        Assert.Equal(new StateNode(expected), Root(q));
+    }
+
+    [Theory]
+    [InlineData("length:>30m", CompareOp.Greater, 1800)]
+    [InlineData("duration:<5min", CompareOp.Less, 300)]
+    [InlineData("len:>=90s", CompareOp.GreaterOrEqual, 90)]
+    [InlineData("length:<=2h", CompareOp.LessOrEqual, 7200)]
+    [InlineData("Length:>1.5hours", CompareOp.Greater, 5400)]
+    [InlineData("length:>30分", CompareOp.Greater, 1800)]
+    public void 長さ_英語(string q, CompareOp op, double seconds)
+    {
+        Assert.Equal(new DurationNode(op, seconds), Root(q));
+    }
+
+    [Theory]
+    [InlineData("res:4k", 2160)]
+    [InlineData("resolution:1080", 1080)]
+    [InlineData("RES:720p", 720)]
+    public void 解像度_英語(string q, int height)
+    {
+        Assert.Equal(new ResolutionNode(height), Root(q));
+    }
+
+    [Theory]
+    [InlineData("place:travel")]
+    [InlineData("path:travel")]
+    [InlineData("folder:travel")]
+    public void 場所_英語(string q)
+    {
+        Assert.Equal(new PlaceNode("travel"), Root(q));
+    }
+
+    [Theory]
+    [InlineData("status:strange")]
+    [InlineData("length:30m")]
+    [InlineData("res:pretty")]
+    [InlineData("place:")]
+    public void 英語の読めない書き方も_言葉として探し_知らせる(string q)
+    {
+        var parsed = SearchQueryParser.Parse(q);
+        Assert.False(parsed.IsEmpty);
+        Assert.Contains(q, parsed.Unreadable);
+    }
+
+    [Fact]
+    public void 検索欄の英語の例が_そのまま読める()
+    {
+        var parsed = SearchQueryParser.Parse("trip beach / #trip / ♥ / status:later / length:>30m / res:4k / -beach");
+        Assert.DoesNotContain(parsed.Unreadable, u => u.Contains(':'));
+    }
+
+    [Theory]
+    [InlineData("状態:あとで 長さ:>30分 解像度:4k")]
+    [InlineData("status:later length:>30m res:4k")]
+    public void 日本語と英語は_同じ木になる(string q)
+    {
+        var expected = ((AndNode)SearchQueryParser.Parse("状態:あとで 長さ:>30分 解像度:4k").Root!).Items;
+        var actual = ((AndNode)SearchQueryParser.Parse(q).Root!).Items;
+        Assert.Equal(expected, actual);
+    }
+
     [Fact]
     public void 場所()
     {

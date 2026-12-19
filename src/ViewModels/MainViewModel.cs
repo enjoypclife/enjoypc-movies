@@ -74,13 +74,13 @@ namespace EnjoypcMovies.ViewModels
         [ObservableProperty] private string _failedStripText = "";
 
         // ===== 状態の表示 =====
-        [ObservableProperty] private string _statusBarText = "準備完了";
+        [ObservableProperty] private string _statusBarText = L.T("準備完了");
         [ObservableProperty] private bool _isBusy;
         [ObservableProperty] private bool _isScanning;
         [ObservableProperty] private bool _isScanPaused;
         [ObservableProperty] private double _scanProgressValue;
-        [ObservableProperty] private string _scanProgressText = "スキャン待機中";
-        [ObservableProperty] private string _scanResourceText = "CPU --%  /  メモリ -- MB";
+        [ObservableProperty] private string _scanProgressText = L.T("登録を待っています");
+        [ObservableProperty] private string _scanResourceText = L.T("CPU --%  /  メモリ -- MB");
         [ObservableProperty] private string _scanBadgeText = "";
         [ObservableProperty] private string _stripProgressText = "";
 
@@ -104,21 +104,21 @@ namespace EnjoypcMovies.ViewModels
             {
                 IsScanning = p.State != "完了";
                 IsScanPaused = ScanQueue.IsPaused;
-                ScanProgressText = $"{p.State}  ·  {p.Processed:N0} / {p.Discovered:N0} 件  ·  登録 {p.Registered:N0} 件  ·  スキップ/失敗 {p.SkippedOrFailed:N0} 件";
+                ScanProgressText = L.F("{0}  ·  {1:N0} / {2:N0} 本  ·  登録 {3:N0} 本  ·  登録しなかった・失敗 {4:N0} 本", L.T(p.State), p.Processed, p.Discovered, p.Registered, p.SkippedOrFailed);
                 ScanProgressValue = p.Discovered > 0 ? Math.Min(100, p.Processed * 100.0 / p.Discovered) : 0;
-                ScanResourceText = $"CPU全体 {p.SystemCpuPercent:F0}%  /  アプリメモリ {p.AppMemoryMb:F0} MB  /  ワーカー {p.ActiveWorkers}/{p.TargetWorkers}";
-                ScanBadgeText = IsScanning ? $"スキャン中 {p.Processed:N0}/{p.Discovered:N0}" : "";
-                StatusBarText = string.IsNullOrWhiteSpace(p.CurrentFile) ? p.State : $"処理中: {p.CurrentFile}";
+                ScanResourceText = L.F("CPU全体 {0:F0}%  /  アプリのメモリ {1:F0} MB  /  同時に処理 {2}/{3}", p.SystemCpuPercent, p.AppMemoryMb, p.ActiveWorkers, p.TargetWorkers);
+                ScanBadgeText = IsScanning ? L.F("登録中 {0:N0}/{1:N0}", p.Processed, p.Discovered) : "";
+                StatusBarText = string.IsNullOrWhiteSpace(p.CurrentFile) ? L.T(p.State) : L.F("処理中: {0}", p.CurrentFile);
             });
             FolderWatcher = new FolderWatcherService(Scanner, Settings);
             CatchUp = new WatchedFolderCatchUpService(Db, Scanner, () => _scanActive);
             CatchUp.Started += n => Application.Current.Dispatcher.InvokeAsync(() =>
-                StatusBarText = $"監視フォルダーに増えた動画 {n:N0} 本を足しています…");
+                StatusBarText = L.F("監視フォルダーに増えた動画 {0}を足しています…", L.Videos(n)));
             CatchUp.Registered += _ => Application.Current.Dispatcher.InvokeAsync(ReflectCatchUpThrottled);
             CatchUp.Finished += (added, _) => Application.Current.Dispatcher.InvokeAsync(() =>
             {
                 StatusBarText = added > 0
-                    ? $"監視フォルダーから {added:N0} 本を足しました"
+                    ? L.F("監視フォルダーから {0}を足しました", L.Videos(added))
                     : WatchingStatusText();
                 if (added > 0) ReflectCatchUpNow();
             });
@@ -129,8 +129,8 @@ namespace EnjoypcMovies.ViewModels
             {
                 StripProgressText = total == 0 || done >= total
                     ? ""
-                    : $"場面の画像を作っています（{frames}枚）：{done:N0} / {total:N0} 本";
-                if (total > 0 && done >= total) StatusBarText = "場面の画像を作り終えました";
+                    : L.F("場面の画像を作っています（{0}枚）：{1:N0} / {2:N0} 本", frames, done, total);
+                if (total > 0 && done >= total) StatusBarText = L.T("場面の画像を作り終えました");
             });
             StripBuilder.StripUpdated += (videoId, strip) => Application.Current.Dispatcher.InvokeAsync(() =>
             {
@@ -143,7 +143,7 @@ namespace EnjoypcMovies.ViewModels
             {
                 Application.Current.Dispatcher.InvokeAsync(async () =>
                 {
-                    StatusBarText = $"自動登録完了: {Path.GetFileName(filePath)}";
+                    StatusBarText = L.F("自動登録完了: {0}", Path.GetFileName(filePath));
                     Search.NotifyLibraryChanged(reloadList: true);
                     Sort.NotifyLibraryChanged(reloadList: false);   // 仕分けの途中で選びが消えないよう、左の数だけ直す
                 });
@@ -160,6 +160,7 @@ namespace EnjoypcMovies.ViewModels
             PerfLog.Startup("InitializeAsync 開始");
             await Db.InitializeAsync(BackupDirectory);
             PerfLog.Startup("DB 準備 終わり");
+            await MigrateAddedFoldersAsync();
             RefreshRegisteredFolders();
             await Search.OnShownAsync();   // 最初に出る画面はサーチ
             PerfLog.Startup("最初の一覧 出た（Search.OnShownAsync 終わり）");
@@ -192,7 +193,7 @@ namespace EnjoypcMovies.ViewModels
             Sort.NotifyLibraryChanged(reloadList: false);   // 仕分けの途中で選びが消えないよう、左の数だけ直す
         }
 
-        private string WatchingStatusText() => $"{Search.Pager.Total:N0} 本（監視中: {Settings.Current.WatchedFolders.Count} フォルダー）";
+        private string WatchingStatusText() => L.F("{0}（監視中: {1}）", L.Videos(Search.Pager.Total), L.Folders(Settings.Current.WatchedFolders.Count));
 
         /// <summary>
         /// 起動のときの見に行きを始める（監視がオンで、監視フォルダーがあるとき）。
@@ -241,13 +242,13 @@ namespace EnjoypcMovies.ViewModels
             RefreshDisplayCountOptions();
             if (!restartBuilder) return;
             StripBuilder.Restart(newCount, Math.Max(1, Settings.Current.ScanConcurrency / 2));
-            StatusBarText = $"場面の画像を {newCount} 枚で作り直します（裏で少しずつ進みます。終わるまでは今の画像を使います）";
+            StatusBarText = L.F("場面の画像を {0} 枚で作り直します（裏で少しずつ進みます。終わるまでは今の画像を使います）", newCount);
         }
 
         public void TrySaveSettings()
         {
             try { Settings.Save(); }
-            catch (Exception ex) { StatusBarText = $"設定を保存できませんでした: {ex.Message}"; }
+            catch (Exception ex) { StatusBarText = L.F("設定を保存できませんでした: {0}", ex.Message); }
         }
 
         // ===== 統計 =====
@@ -257,14 +258,12 @@ namespace EnjoypcMovies.ViewModels
             try
             {
                 var stats = await Db.GetLibraryStatisticsAsync();
-                string message = $"登録動画数（いらないを除く）: {stats.Total:N0} 件\n" +
-                    $"まだ見ていない: {stats.Unwatched:N0} 件\n見た: {stats.Watched:N0} 件\nあとで: {stats.Planned:N0} 件\n" +
-                    $"お気に入り: {stats.Favorites:N0} 件\n再生履歴あり: {stats.Played:N0} 件\n総再生回数: {stats.PlayCount:N0} 回";
-                MessageBox.Show(message, "ENJOYPC MOVIES - ライブラリ統計", MessageBoxButton.OK, MessageBoxImage.Information);
+                string message = L.F("登録動画数（いらないを除く）: {0:N0} 件\nまだ見ていない: {1:N0} 件\n見た: {2:N0} 件\nあとで: {3:N0} 件\nお気に入り: {4:N0} 件\n再生履歴あり: {5:N0} 件\n総再生回数: {6:N0} 回", stats.Total, stats.Unwatched, stats.Watched, stats.Planned, stats.Favorites, stats.Played, stats.PlayCount);
+                MessageBox.Show(message, L.T("ENJOYPC MOVIES - ライブラリ統計"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"統計情報を取得できませんでした。\n{ex.Message}", "ライブラリ統計", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(L.F("統計情報を取得できませんでした。\n{0}", ex.Message), L.T("ライブラリ統計"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -274,11 +273,11 @@ namespace EnjoypcMovies.ViewModels
             try
             {
                 var stats = await Db.GetLibraryStatisticsAsync();
-                return $"動画 {stats.Total:N0} 件  |  再生 {stats.PlayCount:N0} 回  |  履歴あり {stats.Played:N0} 件";
+                return L.F("動画 {0:N0} 件  |  再生 {1:N0} 回  |  履歴あり {2:N0} 件", stats.Total, stats.PlayCount, stats.Played);
             }
             catch
             {
-                return "ライブラリ統計を取得できません";
+                return L.T("ライブラリ統計を取得できません");
             }
         }
 
@@ -307,30 +306,83 @@ namespace EnjoypcMovies.ViewModels
             if (IsSearchScreen) await Search.ReloadMetaAndListAsync();
             Sort.NotifyLibraryChanged(reloadList: true);
             StripBuilder.Restart(Settings.Current.ThumbnailCount, Math.Max(1, Settings.Current.ScanConcurrency / 2));
-            StatusBarText = "バックアップからライブラリを復元しました";
+            StatusBarText = L.T("バックアップからライブラリを復元しました");
         }
 
+        /// <summary>左の「動画のフォルダー」に出すもの＝登録したフォルダーと監視フォルダーを合わせたもの（今あるフォルダーだけ）。</summary>
         public void RefreshRegisteredFolders()
         {
             RegisteredFolders.Clear();
-            foreach (string folder in Settings.Current.WatchedFolders
-                         .Where(Directory.Exists)
-                         .Distinct(StringComparer.OrdinalIgnoreCase)
-                         .OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
-            {
+            foreach (string folder in FolderList.Merge(Settings.Current.AddedFolders, Settings.Current.WatchedFolders).Where(Directory.Exists))
                 RegisteredFolders.Add(folder);
-            }
         }
 
-        public void RemoveRegisteredFolder(string folderPath)
+        /// <summary>監視フォルダーか（左の欄の目の印）。</summary>
+        public bool IsWatched(string folder) => Settings.Current.WatchedFolders.Any(w => FolderList.Same(w, folder));
+
+        /// <summary>
+        /// 1.1.0 より前の設定には「登録したフォルダー」が無いので、監視フォルダーと、一覧の動画の場所から作る（1 回だけ）。
+        /// 監視していないフォルダーも、左の欄に出るようにするため。
+        /// </summary>
+        private async Task MigrateAddedFoldersAsync()
         {
-            Settings.Current.WatchedFolders.RemoveAll(x => string.Equals(x, folderPath, StringComparison.OrdinalIgnoreCase));
+            if (Settings.Current.AddedFolders != null) return;
+            List<string> paths;
+            try { paths = await Db.GetAllVideoPathsAsync(); }
+            catch (Exception ex)
+            {
+                AppLog.Write($"[folders] 登録したフォルダーを作れませんでした（次の起動でもう一度）: {ex.Message}");
+                return;
+            }
+            Settings.Current.AddedFolders = FolderList.TopFolders(Settings.Current.WatchedFolders, paths);
+            Settings.Save();
+        }
+
+        /// <summary>登録したフォルダーとして覚える（左の欄に出す）。</summary>
+        private void RememberAddedFolder(string folder)
+        {
+            string? clean = FolderList.Clean(folder);
+            if (clean == null) return;
+            var added = Settings.Current.AddedFolders ??= new List<string>();
+            if (added.Any(f => FolderList.Same(f, clean))) return;
+            added.Add(clean);
+            Settings.Save();
+            RefreshRegisteredFolders();
+        }
+
+        private void AfterFolderListChanged(string status)
+        {
             Settings.Save();
             RefreshRegisteredFolders();
             FolderWatcher.StartWatching();
             Search.NotifyLibraryChanged(reloadList: false);
             Sort.NotifyLibraryChanged(reloadList: false);
-            StatusBarText = "監視対象からフォルダーを解除しました。動画ライブラリ内の登録情報・元動画は削除されません。";
+            StatusBarText = status;
+        }
+
+        /// <summary>監視をやめる。左の欄には、登録したフォルダーとして残る。</summary>
+        public void StopWatchingFolder(string folderPath)
+        {
+            Settings.Current.WatchedFolders.RemoveAll(x => FolderList.Same(x, folderPath));
+            RememberAddedFolder(folderPath);
+            AfterFolderListChanged(L.T("監視をやめました。登録した動画と元の動画は、そのまま残ります。"));
+        }
+
+        /// <summary>監視を始める（増えた動画を自動で足す）。</summary>
+        public void StartWatchingFolder(string folderPath)
+        {
+            string? clean = FolderList.Clean(folderPath);
+            if (clean == null || IsWatched(clean)) return;
+            Settings.Current.WatchedFolders.Add(clean);
+            AfterFolderListChanged(L.T("監視を始めました。このフォルダーに増えた動画は、自動で足します。"));
+        }
+
+        /// <summary>左の欄から外す（監視もやめる）。登録した動画は消さないので、「すべて」から見られる。</summary>
+        public void RemoveFolderFromList(string folderPath)
+        {
+            Settings.Current.WatchedFolders.RemoveAll(x => FolderList.Same(x, folderPath));
+            Settings.Current.AddedFolders?.RemoveAll(x => FolderList.Same(x, folderPath));
+            AfterFolderListChanged(L.T("一覧から外しました。登録した動画と元の動画は、そのまま残ります（「すべて」から見られます）。"));
         }
 
         // ===== スキャン =====
@@ -338,32 +390,96 @@ namespace EnjoypcMovies.ViewModels
         [RelayCommand]
         private async Task ImportFolderAsync()
         {
-            var dialog = new OpenFolderDialog { Title = "動画フォルダーを選択してください" };
+            var dialog = new OpenFolderDialog { Title = L.T("動画フォルダーを選択してください") };
             if (dialog.ShowDialog() != true) return;
+            if (!ConfirmBroadFolder(dialog.FolderName)) return;
             await ScanFolderAsync(dialog.FolderName, offerWatch: true);
         }
+
+        /// <summary>
+        /// ドライブのいちばん上・Windows・Program Files・ユーザーのフォルダーそのものは、中まで全部を調べて時間がかかるので、本当に登録するか聞く。
+        /// 初めの選択は「いいえ」。そうでないフォルダーは聞かずに true。
+        /// </summary>
+        private static bool ConfirmBroadFolder(string folder)
+        {
+            if (!BroadFolderGuard.IsBroad(folder)) return true;
+            return MessageBox.Show(
+                L.F("「{0}」は、とても大きな場所です。\n\n登録すると、中のフォルダーまで全部を調べるので、時間がかかります。元の動画は変えません。\n\n本当に登録しますか？", folder),
+                L.T("大きな場所の登録"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question,
+                MessageBoxResult.No) == MessageBoxResult.Yes;
+        }
+
+        // 窓に落としたフォルダーの登録が動いているあいだ true（続けて落としても二重に動かさない）。
+        // ScanFolderAsync の IsBusy は 1 つのフォルダーごとに入り切りするので、いくつものフォルダーを順に登録するあいだは、これで守る。
+        private bool _dropImporting;
 
         /// <summary>登録してあるフォルダを、もう一度スキャンする（新しい動画だけが登録される）。</summary>
         public async Task RescanFolderAsync(string folder)
         {
-            if (IsBusy) { StatusBarText = "いま別の処理をしています。終わってからもう一度試してください。"; return; }
+            if (IsBusy) { StatusBarText = L.T("いま別の処理をしています。終わってからもう一度試してください。"); return; }
             if (!Directory.Exists(folder))
             {
-                StatusBarText = "そのフォルダーは今は見つかりません（ドライブが外れていないか確かめてください）。";
+                StatusBarText = L.T("そのフォルダーは今は見つかりません（ドライブが外れていないか確かめてください）。");
                 return;
             }
             await ScanFolderAsync(folder, offerWatch: false);
         }
 
-        private async Task ScanFolderAsync(string folder, bool offerWatch)
+        /// <summary>
+        /// エクスプローラーから窓（サーチ・仕分けのどこでも）に落としたフォルダーを、「＋」と同じ流れで登録する。
+        /// すぐに仕分けの画面へ切り替え、落としたフォルダー（いくつもなら「未仕分け」）を見せる。
+        /// いくつものフォルダーは 1 つずつ順に登録する。動画のファイルだけのときは、フォルダーを落とすよう案内する。
+        /// </summary>
+        public async Task ImportDroppedAsync(IReadOnlyList<string> paths)
+        {
+            var folders = paths
+                .Where(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p))
+                .Select(p => Path.GetFullPath(p))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (folders.Count == 0)
+            {
+                StatusBarText = L.T("動画を登録するときは、動画のファイルではなく、動画の入ったフォルダーを窓に落としてください。");
+                return;
+            }
+            if (IsBusy || _dropImporting)
+            {
+                StatusBarText = L.T("いま別の処理をしています。終わってから、もう一度フォルダーを落としてください。");
+                return;
+            }
+
+            _dropImporting = true;   // 見たすぐあとに立てる（下の確認や画面の切り替えで待つあいだに、続けて落とされても入らない）
+            try
+            {
+                // 大きな場所は聞く。「いいえ」のものは外す。
+                folders = folders.Where(ConfirmBroadFolder).ToList();
+                if (folders.Count == 0) return;
+
+                // 先に場所を決めてから画面を切り替える（切り替えのときの読み込みで、落としたフォルダーを出すため）。
+                await Sort.ShowDroppedAsync(folders.Count == 1 ? folders[0] : null);
+                IsSortScreen = true;
+
+                foreach (string folder in folders)
+                {
+                    if (!await ScanFolderAsync(folder, offerWatch: true)) break; // 中断されたら、残りのフォルダーも止める
+                }
+            }
+            finally { _dropImporting = false; }
+        }
+
+        /// <returns>最後までスキャンできたら true（中断・エラーのときは false）。</returns>
+        private async Task<bool> ScanFolderAsync(string folder, bool offerWatch)
         {
             IsBusy = true;
             IsScanning = true;
             _scanActive = true;
             bool scanCompleted = false;
+            bool scanCancelled = false;
             ScanProgressValue = 0;
-            ScanProgressText = "動画ファイルを検出しています…";
-            ScanBadgeText = "スキャン中";
+            ScanProgressText = L.T("動画のファイルを探しています…");
+            ScanBadgeText = L.T("登録中");
             try
             {
                 await ScanQueue.RunDirectoryAsync(
@@ -374,11 +490,12 @@ namespace EnjoypcMovies.ViewModels
             }
             catch (OperationCanceledException)
             {
-                StatusBarText = "動画登録を中断しました。登録済みデータは保持されています。再度同じフォルダーを登録すると未登録分を処理します。";
+                scanCancelled = true;
+                StatusBarText = L.T("動画の登録を中断しました。ここまでに登録した動画は残っています。同じフォルダーをもう一度登録すると、残りを登録します。");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"動画登録中にエラーが発生しました。\n{ex.Message}", "動画登録エラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(L.F("動画の登録中にエラーが起きました。\n{0}", ex.Message), L.T("動画の登録のエラー"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {
@@ -389,26 +506,27 @@ namespace EnjoypcMovies.ViewModels
                 ScanBadgeText = "";
             }
 
-            if (offerWatch && scanCompleted && !Settings.Current.WatchedFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+            // 登録したフォルダーとして覚える（監視しなくても、左の「動画のフォルダー」に出す）。
+            // 中断したときも、そこまでの動画は登録されているので覚える。エラーのときは覚えない。
+            if (scanCompleted || scanCancelled) RememberAddedFolder(folder);
+
+            // 先に一覧を読み直す（監視フォルダーの質問のあいだも、登録した動画が真ん中に見えるように）
+            Search.NotifyLibraryChanged(reloadList: true);
+            Sort.NotifyLibraryChanged(reloadList: true);
+
+            if (offerWatch && scanCompleted && !IsWatched(folder))
             {
                 var res = MessageBox.Show(
-                    $"「{folder}」を自動監視フォルダーリストにも登録しますか？\n（次回以降、追加された動画を自動検出します）",
-                    "監視フォルダー登録",
+                    L.F("「{0}」を監視しますか？\n\n監視すると、このフォルダーに増えた動画を自動で足します（アプリを開いているあいだと、次に起動したとき）。\nあとから、左の「動画のフォルダー」を右クリックして変えることもできます。", folder),
+                    L.T("監視フォルダー"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question);
 
-                if (res == MessageBoxResult.Yes)
-                {
-                    Settings.Current.WatchedFolders.Add(folder);
-                    Settings.Save();
-                    RefreshRegisteredFolders();
-                    FolderWatcher.StartWatching();
-                }
+                if (res == MessageBoxResult.Yes) StartWatchingFolder(folder);
             }
 
             await RefreshFailedStripTextAsync();
-            Search.NotifyLibraryChanged(reloadList: true);
-            Sort.NotifyLibraryChanged(reloadList: true);
+            return scanCompleted;
         }
 
         [RelayCommand]
@@ -416,7 +534,7 @@ namespace EnjoypcMovies.ViewModels
         {
             ScanQueue.Pause();
             IsScanPaused = true;
-            ScanProgressText = "一時停止中（処理中の動画が完了すると停止します）";
+            ScanProgressText = L.T("一時停止中（処理中の動画が完了すると停止します）");
         }
 
         [RelayCommand]
@@ -430,7 +548,7 @@ namespace EnjoypcMovies.ViewModels
         private void CancelScan()
         {
             ScanQueue.Cancel();
-            ScanProgressText = "中断しています…";
+            ScanProgressText = L.T("中断しています…");
         }
 
         // ===== 動画への操作は SearchViewModel・SortViewModel にある（どちらも UndoService を通す） =====
@@ -444,9 +562,9 @@ namespace EnjoypcMovies.ViewModels
             {
                 await Db.SetMemoAsync(card.Id, memo);
                 card.Model.Memo = memo;
-                StatusBarText = "メモを保存しました。";
+                StatusBarText = L.T("メモを保存しました。");
             }
-            catch (Exception ex) { StatusBarText = $"メモを保存できませんでした: {ex.Message}"; }
+            catch (Exception ex) { StatusBarText = L.F("メモを保存できませんでした: {0}", ex.Message); }
         }
 
         /// <summary>エクスプローラーで動画の場所を開く（見るだけ。ファイルは動かさない）。</summary>
@@ -456,9 +574,9 @@ namespace EnjoypcMovies.ViewModels
             {
                 if (File.Exists(card.FilePath))
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{card.FilePath}\"") { UseShellExecute = true });
-                else StatusBarText = "動画のファイルが見つかりません（設定の「メンテナンス」のリンク修復を試してください）。";
+                else StatusBarText = L.T("動画のファイルが見つかりません（設定の「点検と整理」のリンク修復を試してください）。");
             }
-            catch (Exception ex) { StatusBarText = $"場所を開けませんでした: {ex.Message}"; }
+            catch (Exception ex) { StatusBarText = L.F("場所を開けませんでした: {0}", ex.Message); }
         }
 
         // ===== 点検・整理（設定の「メンテナンス」から使う） =====
@@ -468,7 +586,7 @@ namespace EnjoypcMovies.ViewModels
             var folders = Settings.Current.WatchedFolders.ToList();
             if (folders.Count == 0)
             {
-                var dialog = new OpenFolderDialog { Title = "リンク切れ再検索の対象フォルダーを選択" };
+                var dialog = new OpenFolderDialog { Title = L.T("リンク切れ再検索の対象フォルダーを選択") };
                 if (dialog.ShowDialog() != true) return;
                 folders.Add(dialog.FolderName);
             }
@@ -483,8 +601,8 @@ namespace EnjoypcMovies.ViewModels
             catch (Exception ex)
             {
                 AppLog.Write($"リンク切れの修復に失敗しました: {ex}");
-                StatusBarText = $"リンク切れを直せませんでした: {ex.Message}";
-                MessageBox.Show($"リンク切れの修復に失敗しました。\n{ex.Message}", "リンク切れ自動修復", MessageBoxButton.OK, MessageBoxImage.Warning);
+                StatusBarText = L.F("リンク切れを直せませんでした: {0}", ex.Message);
+                MessageBox.Show(L.F("リンク切れの修復に失敗しました。\n{0}", ex.Message), L.T("リンク切れ自動修復"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             finally
@@ -492,10 +610,10 @@ namespace EnjoypcMovies.ViewModels
                 IsBusy = false;
             }
 
-            StatusBarText = $"リンク切れチェック完了（見つかった {broken} 件、つなぎ直せた {repaired} 件）";   // 途中の「再検索中…」を残さない
+            StatusBarText = L.F("リンク切れチェック完了（見つかった {0} 件、つなぎ直せた {1} 件）", broken, repaired);   // 途中の「再検索中…」を残さない
             MessageBox.Show(
-                $"リンク切れチェック完了\n\n検出されたリンク切れ: {broken} 件\n自動再紐付け成功: {repaired} 件",
-                "リンク切れ自動修復",
+                L.F("リンク修復が終わりました。\n\n見つからなかった動画：{0} 本\n自動でつなぎ直した動画：{1} 本", broken, repaired),
+                L.T("リンク切れ自動修復"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
 
@@ -505,11 +623,9 @@ namespace EnjoypcMovies.ViewModels
 
         public async Task PurgeTrashAsync()
         {
-            const string warnMsg =
-                "「いらない」の動画について、ライブラリ登録情報とアプリ管理下の場面の画像を削除します。\n" +
-                "元動画ファイルはPC上に残り、物理削除されません。\n\n続行しますか？";
+            string warnMsg = L.T("「いらない」の動画について、ライブラリ登録情報とアプリ管理下の場面の画像を削除します。\n元動画ファイルはPC上に残り、物理削除されません。\n\n続行しますか？");
 
-            if (MessageBox.Show(warnMsg, "いらないの一括削除の確認", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (MessageBox.Show(warnMsg, L.T("いらないの一括削除の確認"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 return;
 
             IsBusy = true;
@@ -518,13 +634,13 @@ namespace EnjoypcMovies.ViewModels
                 var deleted = await Maintenance.PurgeTrashVideosAsync(_thumbRootDir, deletePhysicalFile: false);
                 // 消した動画の取り消しの記録は、戻しても何も戻らないので外す。
                 Undo.RemoveEntriesForVideos(deleted);
-                StatusBarText = $"「いらない」から {deleted.Count} 件を削除しました（元動画は保持されています）";
+                StatusBarText = L.F("「いらない」から {0} 件を削除しました（元動画は保持されています）", deleted.Count);
                 Search.NotifyLibraryChanged(reloadList: true);
                 Sort.NotifyLibraryChanged(reloadList: true);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"いらないの整理に失敗しました。\n{ex.Message}", "整理エラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(L.F("いらないの整理に失敗しました。\n{0}", ex.Message), L.T("整理エラー"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {
@@ -539,30 +655,28 @@ namespace EnjoypcMovies.ViewModels
             try { count = await Db.CountExcludedFilesAsync(); }
             catch (Exception ex)
             {
-                MessageBox.Show($"一括削除した動画の記録を読めませんでした。\n{ex.Message}", "一括削除した動画の記録", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(L.F("一括削除した動画の記録を読めませんでした。\n{0}", ex.Message), L.T("一括削除した動画の記録"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (count == 0)
             {
-                MessageBox.Show("一括削除した動画の記録はありません。", "一括削除した動画の記録", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(L.T("一括削除した動画の記録はありません。"), L.T("一括削除した動画の記録"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             string msg =
-                $"一括削除した動画 {count:N0} 本の記録を消します。\n" +
-                "消すと、次に読み込み直したときや、次の起動のときに、これらの動画がまた登録されます。\n" +
-                "元の動画ファイルには触れません。\n\n続けますか？";
-            if (MessageBox.Show(msg, "一括削除した動画の記録を消す", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                L.F("一括削除した動画 {0}の記録を消します。\n消すと、次に読み込み直したときや、次の起動のときに、これらの動画がまた登録されます。\n元の動画ファイルには触れません。\n\n続けますか？", L.Videos(count));
+            if (MessageBox.Show(msg, L.T("一括削除した動画の記録を消す"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
 
             try
             {
                 int cleared = await Db.ClearExcludedFilesAsync();
-                StatusBarText = $"一括削除した動画 {cleared:N0} 本の記録を消しました（次の読み込みで、また登録されます）";
+                StatusBarText = L.F("一括削除した動画 {0}の記録を消しました（次の読み込みで、また登録されます）", L.Videos(cleared));
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"記録を消せませんでした。\n{ex.Message}", "一括削除した動画の記録", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(L.F("記録を消せませんでした。\n{0}", ex.Message), L.T("一括削除した動画の記録"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -574,8 +688,8 @@ namespace EnjoypcMovies.ViewModels
             {
                 long n = await Db.CountSceneStripFailuresAsync();
                 FailedStripText = n == 0
-                    ? "場面の画像を作れなかった動画はありません。"
-                    : $"場面の画像を作れなかった動画：{n:N0} 本（{DatabaseService.SceneStripRetryDays} 日たつと自動でもう一度試します）";
+                    ? L.T("場面の画像を作れなかった動画はありません。")
+                    : L.F("場面の画像を作れなかった動画：{0}（{1} 日たつと自動でもう一度試します）", L.Videos(n), DatabaseService.SceneStripRetryDays);
             }
             catch { FailedStripText = ""; }
         }
@@ -589,10 +703,10 @@ namespace EnjoypcMovies.ViewModels
                 StripBuilder.Restart(Settings.Current.ThumbnailCount, Math.Max(1, Settings.Current.ScanConcurrency / 2));
                 await RefreshFailedStripTextAsync();
                 StatusBarText = cleared == 0
-                    ? "やり直す動画はありませんでした。"
-                    : $"{cleared:N0} 本の場面の画像を、裏でもう一度作ります。";
+                    ? L.T("やり直す動画はありませんでした。")
+                    : L.F("{0}の場面の画像を、裏でもう一度作ります。", L.Videos(cleared));
             }
-            catch (Exception ex) { StatusBarText = $"やり直しを始められませんでした: {ex.Message}"; }
+            catch (Exception ex) { StatusBarText = L.F("やり直しを始められませんでした: {0}", ex.Message); }
         }
 
         public void Dispose()

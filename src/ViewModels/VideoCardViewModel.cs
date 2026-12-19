@@ -46,10 +46,10 @@ namespace EnjoypcMovies.ViewModels
             : $"{DurationText}  ·  {FileSizeText}  ·  {ResolutionBadge}";
         /// <summary>格子の下の小さな 1 行（長さ・解像度）。</summary>
         public string ShortInfoText => Model.Height > 0 ? $"{DurationText} · {Model.Height}p" : DurationText;
-        public string PlayCountText => $"再生 {Model.PlayCount:N0} 回";
+        public string PlayCountText => L.F("再生 {0}", L.Times(Model.PlayCount));
         public string LastPlayedText => Model.LastPlayedAt.HasValue
-            ? $"最終再生: {Model.LastPlayedAt.Value.ToLocalTime():yyyy/MM/dd HH:mm}"
-            : "未再生";
+            ? L.F("最終再生: {0:yyyy/MM/dd HH:mm}", Model.LastPlayedAt.Value.ToLocalTime())
+            : L.T("未再生");
 
         public ObservableCollection<LabelItem> Labels { get; }
 
@@ -67,8 +67,8 @@ namespace EnjoypcMovies.ViewModels
 
         public string StatusText => Status switch
         {
-            WatchStatus.PlanToWatch => "あとで",
-            WatchStatus.Trash => "いらない",
+            WatchStatus.PlanToWatch => L.T("あとで"),
+            WatchStatus.Trash => L.T("いらない"),
             _ => ""
         };
 

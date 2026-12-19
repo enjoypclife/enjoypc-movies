@@ -53,7 +53,7 @@ namespace EnjoypcMovies
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, $"ライブラリを開けませんでした。\n{ex.Message}", "ENJOYPC MOVIES", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(this, L.F("ライブラリを開けませんでした。\n{0}", ex.Message), "ENJOYPC MOVIES", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
                 // 再生の窓の先の準備が済んで、手が空いてから、監視フォルダーを見に行く（起動の速さを落とさない）
@@ -61,6 +61,39 @@ namespace EnjoypcMovies
                 catch (Exception ex) { AppLog.Write($"再生の窓を先に作れませんでした: {ex}"); }
                 await StartCatchUpWhenIdleAsync();
             };
+        }
+
+        // ===== フォルダーを落として登録 =====
+        // エクスプローラーからのファイル・フォルダー（FileDrop）だけをここで受ける。
+        // 仕分けのタグのパレットなど、アプリの中のドラッグ（FileDrop ではない）は、今までどおり下の部品に任せる。
+        // 窓の手前（Preview）で受けるので、検索欄などの上に落としても登録になる。
+
+        private static string[]? DroppedPaths(DragEventArgs e) =>
+            e.Data.GetDataPresent(DataFormats.FileDrop) ? e.Data.GetData(DataFormats.FileDrop) as string[] : null;
+
+        private void Window_PreviewDragOver(object sender, DragEventArgs e)
+        {
+            var paths = DroppedPaths(e);
+            if (paths == null) return;
+            // フォルダーが 1 つでもあれば「コピー」の形。ファイルだけのときも落とせるようにし、落としたら案内を出す。
+            e.Effects = paths.Length > 0 ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private async void Window_PreviewDrop(object sender, DragEventArgs e)
+        {
+            var paths = DroppedPaths(e);
+            if (paths == null) return;
+            e.Handled = true;
+            // 落とす操作をすぐ終わらせてから登録を始める（終わるまでエクスプローラーが待たされないように）。
+            await System.Threading.Tasks.Task.Yield();
+            Activate(); // エクスプローラーの後ろに隠れたままにしない（このあと監視フォルダーの質問が出るため）
+            try { await ViewModel.ImportDroppedAsync(paths); }
+            catch (Exception ex)
+            {
+                AppLog.Write($"落としたフォルダーを登録できませんでした: {ex}");
+                ViewModel.StatusBarText = L.F("落としたフォルダーを登録できませんでした: {0}", ex.Message);
+            }
         }
 
         // ===== 再生 =====
@@ -82,7 +115,7 @@ namespace EnjoypcMovies
             // ファイルが無いときは、再生の窓を作らずに知らせる（空の窓を残さない）。
             if (!System.IO.File.Exists(filePath))
             {
-                MessageBox.Show(this, $"動画のファイルが見つかりません。\n{filePath}\n\n設定の「メンテナンス」のリンク修復を試してください。",
+                MessageBox.Show(this, L.F("動画のファイルが見つかりません。\n{0}\n\n設定の「点検と整理」のリンク修復を試してください。", filePath),
                     "ENJOYPC MOVIES", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -125,7 +158,7 @@ namespace EnjoypcMovies
             player.LayoutSaved += () =>
             {
                 try { ViewModel.Settings.Save(); }
-                catch (Exception ex) { ViewModel.StatusBarText = $"再生の窓の位置を保存できませんでした: {ex.Message}"; }
+                catch (Exception ex) { ViewModel.StatusBarText = L.F("再生の窓の位置を保存できませんでした: {0}", ex.Message); }
             };
             player.Parked += () =>
             {
@@ -200,7 +233,7 @@ namespace EnjoypcMovies
             var next = fromSort ? await ViewModel.Sort.GetNeighborAsync(current, delta) : await ViewModel.Search.GetNeighborAsync(current, delta);
             if (next == null)
             {
-                player.ShowNotice(delta < 0 ? "これより前の動画はありません" : "これより後の動画はありません");
+                player.ShowNotice(delta < 0 ? L.T("これより前の動画はありません") : L.T("これより後の動画はありません"));
                 return;
             }
             if (fromSort)
@@ -252,9 +285,13 @@ namespace EnjoypcMovies
 
         // ===== 管理・設定 =====
 
-        private void OpenAbout_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
+        // 「ⓘ 情報」は、設定の画面の「このアプリについて」を開く（2026-12-18、別の窓から設定の中の項目に移した）。
+        private void OpenAbout_Click(object sender, RoutedEventArgs e) => OpenSettingsWindow(SettingsWindow.Sections.About);
 
-        private void OpenSettings_Click(object sender, RoutedEventArgs e)
+        private void OpenSettings_Click(object sender, RoutedEventArgs e) => OpenSettingsWindow(null);
+
+        /// <summary>設定の画面を開く。section を決めると、その項目を開いた状態で出す。</summary>
+        private void OpenSettingsWindow(string? section)
         {
             int oldFrameCount = ViewModel.Settings.Current.ThumbnailCount;
             var win = new SettingsWindow(
@@ -272,13 +309,15 @@ namespace EnjoypcMovies
                     ViewModel.RepairBrokenLinksAsync,
                     ViewModel.PurgeTrashAsync,
                     ViewModel.ClearExcludedFilesAsync)) { Owner = this };
+            if (section != null) win.OpenSection(section);
             if (win.ShowDialog() == true)
             {
+                if (win.LanguageChanged) { App.RestartApp(); return; }   // 言語を変えたとき：保存ずみ。起動し直す
                 ViewModel.RefreshRegisteredFolders();
                 ViewModel.Search.NotifyLibraryChanged(reloadList: false);
                 ViewModel.Sort.NotifyLibraryChanged(reloadList: false);
                 ViewModel.FolderWatcher.StartWatching();
-                ViewModel.StatusBarText = "設定を保存し、監視設定を再適用しました";
+                ViewModel.StatusBarText = L.T("設定を保存し、監視設定を再適用しました");
                 if (ViewModel.Settings.Current.ThumbnailCount != oldFrameCount)
                     ViewModel.ApplyFrameCountChange(ViewModel.Settings.Current.ThumbnailCount);
                 ApplyPlayerPreparationSetting();
@@ -355,7 +394,7 @@ namespace EnjoypcMovies
             if (!_boss.Start())
             {
                 // 戻すキーの見張りをつけられないときは、隠さない（戻せなくなるため）。
-                ViewModel.StatusBarText = "ボスが来たモード：キーの見張りをつけられなかったので、隠しませんでした";
+                ViewModel.StatusBarText = L.T("ボスが来たモード：キーの見張りをつけられなかったので、隠しませんでした");
                 return;
             }
             _bossHiding = true;
@@ -441,7 +480,7 @@ namespace EnjoypcMovies
             try { ViewModel.Settings.Save(); }
             catch (Exception ex)
             {
-                MessageBox.Show($"設定を保存できませんでした。\n{ex.Message}", "設定保存エラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(L.F("設定を保存できませんでした。\n{0}", ex.Message), L.T("設定保存エラー"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             ViewModel.Dispose();
         }

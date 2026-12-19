@@ -111,9 +111,11 @@ namespace EnjoypcMovies.Controls
         public SceneStripView()
         {
             Cursor = Cursors.Hand;
-            ToolTip = "クリックで、この場面から再生";
+            ToolTip = L.T("クリックで、この場面から再生");
             System.Windows.Controls.ToolTipService.SetPlacement(this, System.Windows.Controls.Primitives.PlacementMode.Top);   // 下にいる時間の札に重ならないように、上に出す
-            Loaded += (_, _) => SceneImageCache.ImageLoaded += OnImageLoaded;
+            // Loaded は最初の描画のあとに来る。その前に画像の読み込みが終わると知らせを聞き逃すので、
+            // 聞き始めたとき、もう置き場にあるかもしれない画像のために描き直す。
+            Loaded += (_, _) => { SceneImageCache.ImageLoaded += OnImageLoaded; InvalidateVisual(); };
             Unloaded += (_, _) => SceneImageCache.ImageLoaded -= OnImageLoaded;
         }
 

@@ -31,7 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish に失敗しました" }
 
 # 2. 文書を入れる（libs・shaders の「ここに置く」案内の txt は配らない）
 Get-ChildItem -LiteralPath $stage -Recurse -File -Filter "README_PLACE_*" | Remove-Item -Force
-foreach ($f in "LICENSE", "THIRD-PARTY-NOTICES.txt", "SOURCE.txt", "README.txt") {
+foreach ($f in "LICENSE", "THIRD-PARTY-NOTICES.txt", "SOURCE.txt", "README.txt", "README.en.txt") {
     Copy-Item -LiteralPath (Join-Path $repo $f) -Destination (Join-Path $stage $f) -Force
 }
 Copy-Item -LiteralPath (Join-Path $repo "CHANGELOG.md") -Destination (Join-Path $stage "CHANGELOG.txt") -Force
@@ -66,7 +66,7 @@ Write-Host "SHA-256  : $hash"
 $warn = @()
 $pdb = @(Get-ChildItem -LiteralPath $stage -Recurse -File -Filter *.pdb)
 if ($pdb.Count -gt 0) { $warn += ".pdb が $($pdb.Count) 個入っています" }
-foreach ($f in "README.txt", "CHANGELOG.txt", "SOURCE.txt", "THIRD-PARTY-NOTICES.txt", "LICENSE") {
+foreach ($f in "README.txt", "README.en.txt", "CHANGELOG.txt", "SOURCE.txt", "THIRD-PARTY-NOTICES.txt", "LICENSE") {
     $bytes = [System.IO.File]::ReadAllBytes((Join-Path $stage $f))
     $lf = 0; $crlf = 0
     for ($i = 0; $i -lt $bytes.Length; $i++) {

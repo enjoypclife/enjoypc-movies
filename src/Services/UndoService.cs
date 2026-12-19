@@ -60,7 +60,7 @@ namespace EnjoypcMovies.Services
                     change.AddLabels.Add((id, labelId));
                     inverse.RemoveLabels.Add((id, labelId));
                 }
-                return await RunAsync(change, inverse, $"タグ「{labelName}」を {change.AddLabels.Count:N0} 本に付けた", ct);
+                return await RunAsync(change, inverse, L.F("タグ「{0}」を {1}に付けた", labelName, L.Videos(change.AddLabels.Count)), ct);
             }
             finally { _gate.Release(); }
         }
@@ -80,7 +80,7 @@ namespace EnjoypcMovies.Services
                     change.RemoveLabels.Add((id, labelId));
                     inverse.AddLabels.Add((id, labelId));
                 }
-                return await RunAsync(change, inverse, $"タグ「{labelName}」を {change.RemoveLabels.Count:N0} 本から外した", ct);
+                return await RunAsync(change, inverse, L.F("タグ「{0}」を {1}から外した", labelName, L.Videos(change.RemoveLabels.Count)), ct);
             }
             finally { _gate.Release(); }
         }
@@ -115,8 +115,8 @@ namespace EnjoypcMovies.Services
                     inverse.Favorite[id] = m.Favorite;
                 }
                 string text = favorite
-                    ? $"お気に入りを {change.Favorite.Count:N0} 本に付けた"
-                    : $"お気に入りを {change.Favorite.Count:N0} 本から外した";
+                    ? L.F("お気に入りを {0}に付けた", L.Videos(change.Favorite.Count))
+                    : L.F("お気に入りを {0}から外した", L.Videos(change.Favorite.Count));
                 return await RunAsync(change, inverse, text, ct);
             }
             finally { _gate.Release(); }
@@ -125,7 +125,7 @@ namespace EnjoypcMovies.Services
         /// <summary>状態（ふつう・あとで・いらない）を変える。実際に変わった本数を返す。</summary>
         public async Task<int> SetStatusAsync(IEnumerable<long> videoIds, WatchStatus status, CancellationToken ct = default)
         {
-            if (status == WatchStatus.Watched) throw new ArgumentException("「見た」は手では付けません。", nameof(status));
+            if (status == WatchStatus.Watched) throw new ArgumentException(L.T("「見た」は手では付けません。"), nameof(status));
             var ids = Normalize(videoIds);
             await _gate.WaitAsync(ct);
             try
@@ -140,9 +140,9 @@ namespace EnjoypcMovies.Services
                 }
                 string text = status switch
                 {
-                    WatchStatus.PlanToWatch => $"{change.Status.Count:N0} 本を「あとで」にした",
-                    WatchStatus.Trash => $"{change.Status.Count:N0} 本を「いらない」にした",
-                    _ => $"{change.Status.Count:N0} 本を「ふつう」にもどした"
+                    WatchStatus.PlanToWatch => L.F("{0}を「あとで」にした", L.Videos(change.Status.Count)),
+                    WatchStatus.Trash => L.F("{0}を「いらない」にした", L.Videos(change.Status.Count)),
+                    _ => L.F("{0}を「ふつう」にもどした", L.Videos(change.Status.Count))
                 };
                 return await RunAsync(change, inverse, text, ct);
             }

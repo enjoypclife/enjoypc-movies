@@ -191,7 +191,7 @@ namespace EnjoypcMovies.Services
             int colon = IndexOfColon(s);
             if (colon > 0)
             {
-                string key = s[..colon].Trim();
+                string key = CanonicalKey(s[..colon].Trim());
                 string value = s[(colon + 1)..].Trim();
                 SearchNode? node = key switch
                 {
@@ -207,6 +207,20 @@ namespace EnjoypcMovies.Services
             return new TermNode(s);
         }
 
+        /// <summary>
+        /// 書き方の言葉（日本語・英語のどちらでも）を、日本語の基本の言葉にそろえる。
+        /// 英語：status（state）・length（duration・len）・resolution（res）・place（path・folder）。大文字小文字は気にしない。
+        /// 日本語の言葉は、アプリの言語に関係なく、いつでも使える。
+        /// </summary>
+        private static string CanonicalKey(string key) => key.ToLowerInvariant() switch
+        {
+            "status" or "state" => "状態",
+            "length" or "duration" or "len" => "長さ",
+            "resolution" or "res" => "解像度",
+            "place" or "path" or "folder" => "場所",
+            _ => key
+        };
+
         private static int IndexOfColon(string s)
         {
             int a = s.IndexOf(':'), b = s.IndexOf('：');
@@ -215,7 +229,15 @@ namespace EnjoypcMovies.Services
             return Math.Min(a, b);
         }
 
-        private static SearchNode? ParseState(string v) => v switch
+        private static SearchNode? ParseState(string v) => (v.ToLowerInvariant() switch
+        {
+            "later" => "あとで",
+            "watched" => "見た",
+            "unwatched" or "new" => "未見",
+            "unsorted" => "未仕分け",
+            "unwanted" or "trash" => "いらない",
+            _ => v
+        }) switch
         {
             "あとで" => new StateNode(SearchState.Later),
             "見た" => new StateNode(SearchState.Watched),

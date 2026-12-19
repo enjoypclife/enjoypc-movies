@@ -117,7 +117,7 @@
 | | ZIP（持ち運びできる版） | インストーラー（Inno Setup など） | Microsoft Store（MSIX） |
 |---|---|---|---|
 | データの置き場所 | 今の作りそのまま：アプリのフォルダーの `data`。書けない場所（`Program Files` など）に置いたら `%LOCALAPPDATA%\ENJOYPC MOVIES\data` に自動で移る（`AppPaths`） | `Program Files` に入れると書けないので `%LOCALAPPDATA%`。**ユーザーごとの場所（`%LOCALAPPDATA%\Programs`）に入れると、アプリのフォルダーに書けてしまい、アンインストールで `data` が消えるおそれ**→ インストール版の印を見て、初めから `%LOCALAPPDATA%` を使う直しが要る | アプリのフォルダー（`WindowsApps`）は書けない → `%LOCALAPPDATA%` に移る。ただし MSIX では、AppData への書き込みはパッケージ専用の場所に移される（[MSIX の仕組み](https://learn.microsoft.com/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)）→ **アンインストールでデータ（DB・画像）も消える** |
-| 更新のしかた | 新しい ZIP を同じフォルダーに上書き（`data` は残る）。アプリは通信しないので、更新のお知らせは出さない | 新しいインストーラーを実行 | Store が自動で更新 |
+| 更新のしかた | 新しい ZIP を前の版のとなりの別のフォルダーに広げ、初めて起動したときに前の版の `data` を移す（1.1 から。9-2 の「更新のしかた」）。アプリは通信しないので、更新のお知らせは出さない | 新しいインストーラーを実行 | Store が自動で更新 |
 | ffmpeg などの同梱 | `libs` に入れるだけ。当時の見込みは約 470MB（今の rc4 は、ZIP は約 187.6MiB。9-2） | 同じ | パッケージに入れる（上限 25GB）。子のプロセスとして ffmpeg を起動するのは、ふつうの desktop アプリとしてできる（確かでない。試す） |
 | 署名 | しないと、初めて起動するとき「Windows によって PC が保護されました」が出る（SmartScreen） | 同じ。Store に EXE で出すなら、**信頼された CA の署名が必須** | **Store が署名し直す**ので、自分の証明書は要らない（[MSIX の要件](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/app-package-requirements)） |
 | 審査で問題になりそうな点 | なし（窓の杜・Vector は編集部の確認・ウイルスの確認がある） | Store に EXE で出す場合：署名、黙ってインストールできること、版ごとに変わらない URL、インストール中にダウンロードしないこと（[ポリシー 10.2.9](https://learn.microsoft.com/windows/apps/publish/store-policies)、[EXE の申請](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msi/create-app-submission)） | Win32・Desktop Bridge のアプリは**プライバシーポリシーの URL が必ず要る**（ポリシー 10.5.1）。「使用許諾の文」の欄（1 万字まで）がある。年齢区分（IARC）の質問。GPL と Store 自身の条件がぶつからないかは**確かでない**（2022 年に、オープンソースのアプリを作者自身が出すのは認めると Microsoft が説明している：[Windows Central](https://www.windowscentral.com/microsoft/microsoft-removes-restrictions-on-generally-free-and-open-source-apps-in-microsoft-store)） |
@@ -135,7 +135,7 @@
 
 | 文書 | 中身 | 置き場所 |
 |---|---|---|
-| 説明書（`README.txt` と、GitHub の `README.md`） | 何をするアプリか・動作環境（Windows 10 22H2 / 11、64 ビット。GPU があると高画質化が使える）・入れ方（ZIP を広げるだけ）・消し方（フォルダーを消す。`%LOCALAPPDATA%\ENJOYPC MOVIES` に移っていればそこも）・データの置き場所・元の動画を変えないこと・問い合わせ先 | ZIP の中・GitHub |
+| 説明書（`README.txt` と英語の `README.en.txt`、GitHub の `README.md` と `README.en.md`） | 何をするアプリか・動作環境（Windows 10 22H2 / 11、64 ビット。GPU があると高画質化が使える）・入れ方（ZIP を広げるだけ）・消し方（フォルダーを消す。`%LOCALAPPDATA%\ENJOYPC MOVIES` に移っていればそこも）・データの置き場所・元の動画を変えないこと・問い合わせ先 | ZIP の中・GitHub |
 | アプリのライセンス（`LICENSE`） | GPL v3 の全文（4 章で A にした場合） | ZIP の中・リポジトリ |
 | ほかのソフトのライセンスの一覧（`THIRD-PARTY-NOTICES.txt` と `licenses\` フォルダー） | FFmpeg（GPL v3）・mpv（GPL v2 以上・Copyright）・mpv に入っている主なライブラリ・シェーダー（MIT／LGPL）・NuGet の部品（MIT／Apache-2.0）・SQLite（パブリックドメイン）・.NET（MIT） | ZIP の中・リポジトリ |
 | ソースの入手先（`SOURCE.txt`） | アプリのソース（GitHub のタグ）、ffmpeg と mpv の正確な版（コミット）と、ソースの写しの場所 | ZIP の中・Releases |
@@ -272,6 +272,16 @@ ZIP は手で作らず、このスクリプトで作る（PowerShell。管理者
 - `-Suffix` を付けると ZIP の名前の終わりに `-rc3` などが付く（付けなければ `ENJOYPC_MOVIES-1.0.0-win-x64.zip`）。`-OutDir` で出力先を変えられる（初めは、リポジトリの中の `release-out\`。git には入らない）。
 - やること：publish（Release・win-x64・自己完結・ReadyToRun）→ `LICENSE`・`THIRD-PARTY-NOTICES.txt`・`SOURCE.txt`・`README.txt`・`CHANGELOG.md`（`CHANGELOG.txt` として）・`licenses\` を入れる → ZIP → 大きさと SHA-256 を出す。
 - 最後に、`.pdb` が 0 個か・文書が CRLF か・`<<GITHUB_URL>>` が残っていないか・`data` が入っていないかを確かめ、だめなら警告を出す。`<<GITHUB_URL>>` の警告は、リポジトリを作って URL を入れるまで出る（9-1）。
+- ZIP のいちばん上のフォルダーは、版の番号入り（`ENJOYPC_MOVIES-<版>-win-x64/`）のままにする。
+- **更新のしかた（2026-12-18 に決めた。1.1 から）**：1.0 の README の「同じフォルダーに上書き」は、版入りのフォルダー名と合わず、「すべて展開」では別のフォルダーができて、新しい版が空の一覧で始まっていた。上書きは、要らなくなった DLL が残る・開いたままだと一部だけ新しくなる、という困りごともある。そこで次のようにした（ユーザーが「起動のときに聞く」「移す」を選んだ）。
+  - 新しい版は、前の版のとなりの**別のフォルダー**に広げる（上書きしない）。
+  - 新しい版を初めて起動したとき（exe のとなりの `data` に `library.db` も `settings.json` もまだ無いとき。「いいえ」と答えると `settings.json` ができるので、もう聞かない）、`PreviousDataMover`（`src/Services/PreviousDataMover.cs`）が、exe のフォルダーの親と、その 1 つ上を 2 段まで見て、`ENJOYPC_MOVIES.exe` と `data\library.db` があり、exe の版がこの版より古いフォルダーを探す。見つかったら「移しますか」と聞き、「はい」で `data` を丸ごと名前の付け替えで移す（同じドライブだけ。場面の画像の場所は DB に `data` からの相対で入っているので、そのまま使える）。前の版のフォルダーには `DATA_MOVED.txt` を置く。
+  - 同じ版・新しい版のフォルダーは案内しない（わざとライブラリを分けて並べている人のデータを取らないため）。ちがうドライブも案内しない。書けない場所（Program Files など）に置いたときは、どの版も `%LOCALAPPDATA%` の同じ `data` を使うので聞かない。
+  - 前の版を開いたままだと移せない。そのときは何も変えずに案内を出して閉じる（次の起動でまた聞く）。
+  - 聞かれないときの手での移し方は、README の「更新のしかた」。
+  - 1.1.0 で足したこと（2026-12-18、code-check の直し）：確かめの窓の初めの選択は「いいえ」（Enter で移さない）。この版のフォルダーを中に含むフォルダー（新しい版を前の版の中に広げたとき）は候補にしない。
+- **1.1.0**（2026-12-18）：`ENJOYPC_MOVIES-1.1.0-win-x64.zip` は 196,810,581 バイト（約 187.7MiB）、SHA-256 `6c9ff2557c988c1dc4a0683302d3d12aa736e56c19bd9d5052365b6eb8c2d9fc`、ファイル 313 個（1.0.0 より `README.en.txt` が 1 つ多い。置き場所：`release-out\`、git の外）。作り直したら、こことサイトの `movies-release.ts` を直す。
+- 1.0.0 で公開した ZIP は 196,708,457 バイト、SHA-256 `9fc29ea6eeb7390912d706d8f5ba319b0b558ee4cadc88955c263ba1aa30097a`（GitHub の Release と同じ）。
 - 中の並びは rc2・rc3・rc4 で同じ（ファイル 312 個。ファイルの名前の一覧が同じことを確かめた）。`README.md`・`SECURITY.md` は ZIP に入れない。
 - rc4（2026-12-17。起動のときの監視フォルダーの見に行き・一括削除した動画の記録・DB の版 4）：196,708,420 バイト（約 187.6MiB）、SHA-256 `e4c1c30b2f1dcbe854aebe47b7c8fa7019b03bfdc3ffb69ad86edc9838f763f8`（置き場所：`ENJOYPC MOVIES-deps\release\`、git の外）。SHA-256 は、作り直すたびに変わるので、出た値をそのつど控える。
 - rc3（2026-12-17。当時の記録）：196,671,631 バイト、SHA-256 `b70e8ecc8c2cb7cd6c04b44ccf98a32359759db3a1435f3974eca0c408e9d381`。

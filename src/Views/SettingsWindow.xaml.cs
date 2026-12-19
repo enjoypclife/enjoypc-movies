@@ -51,6 +51,7 @@ namespace EnjoypcMovies.Views
             WatchedFoldersList.ItemsSource = _folders;
             LoadFromSettings(_settingsService.Current);
             RefreshBackupList();
+            InitPages();
             Loaded += async (_, _) => await RefreshLibrarySummaryAsync();
         }
 
@@ -59,7 +60,7 @@ namespace EnjoypcMovies.Views
         private async Task RefreshLibrarySummaryAsync()
         {
             try { LibrarySummaryText.Text = await _hooks.GetSummary(); }
-            catch { LibrarySummaryText.Text = "ライブラリの数を読めませんでした。"; }
+            catch { LibrarySummaryText.Text = L.T("ライブラリの数を読めませんでした。"); }
         }
 
         private async void LibraryStatistics_Click(object sender, RoutedEventArgs e) => await _hooks.ShowStatistics();
@@ -94,6 +95,7 @@ namespace EnjoypcMovies.Views
             UseExternalPlayerRadio.IsChecked = !s.UseInternalPlayer;
             ExternalPlayerPathBox.Text = s.ExternalPlayerPath;
 
+            SelectComboByTag(UpscaleStartCombo, s.UpscaleStart.ToString());
             SelectComboByTag(DefaultUpscaleCombo, s.DefaultUpscaleMode.ToString());
             DefaultVolumeSlider.Value = Math.Clamp(s.DefaultVolume, 0, 100);
             PreparePlayerCheck.IsChecked = s.PreparePlayerInAdvance;
@@ -101,6 +103,7 @@ namespace EnjoypcMovies.Views
             BossKeyShift.IsChecked = s.BossModeKey == BossKey.Shift;
             BossKeyCtrl.IsChecked = s.BossModeKey == BossKey.Ctrl;
             BossKeyAlt.IsChecked = s.BossModeKey == BossKey.Alt;
+            SelectComboByTag(LanguageCombo, s.Language is "ja" or "en" ? s.Language : "auto");
         }
 
         private static void SelectComboByTag(ComboBox combo, string tagValue)
@@ -138,15 +141,15 @@ namespace EnjoypcMovies.Views
                     return $"{value:0.##} {units[unit]}";
                 }
 
-                string oldest = summary.OldestUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "なし";
-                string newest = summary.NewestUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? "なし";
-                BackupStatusText.Text = $"バックアップ {summary.Count}件 / 合計 {FormatBytes(summary.TotalBytes)} / 保護対象 {summary.ProtectedCount}件 / 最古 {oldest} / 最新 {newest}。\nこの確認は読み取り専用です。自動削除・世代整理は行っていません。";
-                MessageBox.Show(BackupStatusText.Text, "バックアップ容量", MessageBoxButton.OK, MessageBoxImage.Information);
+                string oldest = summary.OldestUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? L.T("なし");
+                string newest = summary.NewestUtc?.ToLocalTime().ToString("yyyy/MM/dd HH:mm") ?? L.T("なし");
+                BackupStatusText.Text = L.F("バックアップ {0}件 / 合計 {1} / 保護対象 {2}件 / 最古 {3} / 最新 {4}。\nこの確認は読み取り専用です。自動削除・世代整理は行っていません。", summary.Count, FormatBytes(summary.TotalBytes), summary.ProtectedCount, oldest, newest);
+                MessageBox.Show(BackupStatusText.Text, L.T("バックアップ容量"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                BackupStatusText.Text = $"バックアップ容量の確認に失敗しました: {ex.Message}";
-                MessageBox.Show(BackupStatusText.Text, "容量確認エラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+                BackupStatusText.Text = L.F("バックアップ容量の確認に失敗しました: {0}", ex.Message);
+                MessageBox.Show(BackupStatusText.Text, L.T("容量確認エラー"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -154,24 +157,24 @@ namespace EnjoypcMovies.Views
         {
             try
             {
-                BackupStatusText.Text = "バックアップを作成しています...";
+                BackupStatusText.Text = L.T("バックアップを作成しています...");
                 string path = await _maintenance.CreateManualBackupAsync();
                 RefreshBackupList();
-                BackupStatusText.Text = $"バックアップを作成・検証しました: {path}";
+                BackupStatusText.Text = L.F("バックアップを作成・検証しました: {0}", path);
             }
             catch (Exception ex)
             {
-                BackupStatusText.Text = $"バックアップ作成失敗: {ex.Message}";
-                MessageBox.Show(BackupStatusText.Text, "バックアップエラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+                BackupStatusText.Text = L.F("バックアップ作成失敗: {0}", ex.Message);
+                MessageBox.Show(BackupStatusText.Text, L.T("バックアップエラー"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
         private async void ValidateCurrentDatabase_Click(object sender, RoutedEventArgs e)
         {
-            BackupStatusText.Text = "現在のライブラリデータベースを検査しています...";
+            MaintenanceStatusText.Text = L.T("現在のライブラリデータベースを検査しています...");
             var result = await _maintenance.ValidateCurrentDatabaseAsync();
-            BackupStatusText.Text = (result.IsValid ? "現在のデータベースは正常です: " : "現在のデータベースに問題があります: ") + result.Message;
-            MessageBox.Show(BackupStatusText.Text, "現在のデータベース整合性検査", MessageBoxButton.OK,
+            MaintenanceStatusText.Text = (result.IsValid ? L.T("現在のデータベースは正常です: ") : L.T("現在のデータベースに問題があります: ")) + result.Message;
+            MessageBox.Show(MaintenanceStatusText.Text, L.T("現在のデータベース整合性検査"), MessageBoxButton.OK,
                 result.IsValid ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
 
@@ -179,16 +182,16 @@ namespace EnjoypcMovies.Views
         {
             try
             {
-                BackupStatusText.Text = "場面の画像とデータベースの参照関係を読み取り専用で検査しています...";
+                MaintenanceStatusText.Text = L.T("場面の画像とデータベースの参照関係を読み取り専用で検査しています...");
                 var result = await _maintenance.AuditThumbnailIntegrityAsync();
-                BackupStatusText.Text = result.details;
-                MessageBox.Show(result.details, "場面の画像の整合性検査", MessageBoxButton.OK,
+                MaintenanceStatusText.Text = result.details;
+                MessageBox.Show(result.details, L.T("場面の画像の整合性検査"), MessageBoxButton.OK,
                     result.missingFiles == 0 && result.unsafePaths == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
-                BackupStatusText.Text = $"場面の画像の検査に失敗しました: {ex.Message}";
-                MessageBox.Show(BackupStatusText.Text, "検査エラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MaintenanceStatusText.Text = L.F("場面の画像の検査に失敗しました: {0}", ex.Message);
+                MessageBox.Show(MaintenanceStatusText.Text, L.T("検査エラー"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -196,30 +199,30 @@ namespace EnjoypcMovies.Views
         {
             if (_isBusy())
             {
-                MessageBox.Show("動画スキャンまたはフォルダー監視の処理中は実行できません。処理完了後に再試行してください。",
-                    "実行できません", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(L.T("動画の登録中や、監視フォルダーの動画を足している間は実行できません。終わってから、もう一度試してください。"),
+                    L.T("実行できません"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var confirm = MessageBox.Show(
-                "データベースに登録されている場面の画像のうち、実ファイルが欠けているものだけを作り直します。今ある場面の画像、元動画、データベースの分類・視聴情報は変更しません。続行しますか？",
-                "欠けた場面の画像の作り直し", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                L.T("データベースに登録されている場面の画像のうち、実ファイルが欠けているものだけを作り直します。今ある場面の画像、元動画、データベースの分類・視聴情報は変更しません。続行しますか？"),
+                L.T("欠けた場面の画像の作り直し"), MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (confirm != MessageBoxResult.Yes) return;
 
             try
             {
-                BackupStatusText.Text = "欠けた場面の画像を作り直しています...";
-                var progress = new Progress<string>(message => BackupStatusText.Text = message);
+                MaintenanceStatusText.Text = L.T("欠けた場面の画像を作り直しています...");
+                var progress = new Progress<string>(message => MaintenanceStatusText.Text = message);
                 var result = await _scanner.RegenerateMissingThumbnailsAsync(_settingsService.Current.ThumbnailCount, progress);
                 await _reloadLibrary();
-                BackupStatusText.Text = $"場面の画像の作り直し完了：対象 {result.candidates}件 / 再生成 {result.repaired}件 / スキップ {result.skipped}件 / 失敗 {result.failed}件。";
-                MessageBox.Show(BackupStatusText.Text, "場面の画像の作り直し", MessageBoxButton.OK,
+                MaintenanceStatusText.Text = L.F("場面の画像の作り直しが終わりました：対象 {0}本 / 作り直し {1}本 / 作らなかった {2}本 / 失敗 {3}本。", result.candidates, result.repaired, result.skipped, result.failed);
+                MessageBox.Show(MaintenanceStatusText.Text, L.T("場面の画像の作り直し"), MessageBoxButton.OK,
                     result.failed == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
-                BackupStatusText.Text = $"場面の画像の作り直しに失敗しました: {ex.Message}";
-                MessageBox.Show(BackupStatusText.Text, "再生成エラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MaintenanceStatusText.Text = L.F("場面の画像の作り直しに失敗しました: {0}", ex.Message);
+                MessageBox.Show(MaintenanceStatusText.Text, L.T("再生成エラー"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -227,14 +230,14 @@ namespace EnjoypcMovies.Views
         {
             if (BackupFilesList.SelectedItem is not string selectedPath)
             {
-                MessageBox.Show("検査するバックアップを選択してください。", "確認", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(L.T("検査するバックアップを選択してください。"), L.T("確認"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
-            BackupStatusText.Text = "整合性を検査しています...";
+            BackupStatusText.Text = L.T("整合性を検査しています...");
             var result = await _maintenance.ValidateBackupAsync(selectedPath);
-            BackupStatusText.Text = (result.IsValid ? "検査成功: " : "検査失敗: ") + result.Message;
-            MessageBox.Show(BackupStatusText.Text, "バックアップ整合性検査", MessageBoxButton.OK,
+            BackupStatusText.Text = (result.IsValid ? L.T("検査成功: ") : L.T("検査失敗: ")) + result.Message;
+            MessageBox.Show(BackupStatusText.Text, L.T("バックアップ整合性検査"), MessageBoxButton.OK,
                 result.IsValid ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
 
@@ -242,19 +245,19 @@ namespace EnjoypcMovies.Views
         {
             if (BackupFilesList.SelectedItem is not string selectedPath)
             {
-                MessageBox.Show("復元するバックアップを選択してください。", "確認", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(L.T("復元するバックアップを選択してください。"), L.T("確認"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             if (_isBusy())
             {
-                MessageBox.Show("動画スキャンまたはフォルダー監視の処理中は復元できません。処理完了後に再試行してください。",
-                    "復元できません", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(L.T("動画の登録中や、監視フォルダーの動画を足している間は復元できません。終わってから、もう一度試してください。"),
+                    L.T("復元できません"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var confirm = MessageBox.Show(
-                $"選択したバックアップで現在の動画ライブラリデータベースを復元します。\n\n{selectedPath}\n\n復元前のデータベースは自動的に別ファイルへバックアップされます。復元後は現在の登録・分類・視聴状態がバックアップ時点に戻ります。元動画ファイルには触れません。\n\n続行しますか？",
-                "データベース復元の最終確認", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                L.F("選択したバックアップで現在の動画ライブラリデータベースを復元します。\n\n{0}\n\n復元前のデータベースは自動的に別ファイルへバックアップされます。復元後は現在の登録・分類・視聴状態がバックアップ時点に戻ります。元動画ファイルには触れません。\n\n続行しますか？", selectedPath),
+                L.T("データベース復元の最終確認"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (confirm != MessageBoxResult.Yes) return;
 
             _stopWatching();
@@ -262,18 +265,18 @@ namespace EnjoypcMovies.Views
             {
                 await _prepareRestore();
                 if (_isBusy())
-                    throw new InvalidOperationException("フォルダー監視による登録処理がまだ終了していません。少し待ってから再試行してください。");
+                    throw new InvalidOperationException(L.T("監視フォルダーの動画を足している途中です。少し待ってから、もう一度試してください。"));
 
-                BackupStatusText.Text = "復元前バックアップ・復元・整合性検査を実行しています...";
+                BackupStatusText.Text = L.T("復元前バックアップ・復元・整合性検査を実行しています...");
                 string safetyBackup = await _maintenance.RestoreFromBackupAsync(selectedPath);
                 await _reloadLibrary();
-                BackupStatusText.Text = $"復元完了。復元前バックアップ: {safetyBackup}";
-                MessageBox.Show(BackupStatusText.Text, "復元完了", MessageBoxButton.OK, MessageBoxImage.Information);
+                BackupStatusText.Text = L.F("復元完了。復元前バックアップ: {0}", safetyBackup);
+                MessageBox.Show(BackupStatusText.Text, L.T("復元完了"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                BackupStatusText.Text = $"復元失敗: {ex.Message}";
-                MessageBox.Show(BackupStatusText.Text, "復元エラー", MessageBoxButton.OK, MessageBoxImage.Error);
+                BackupStatusText.Text = L.F("復元失敗: {0}", ex.Message);
+                MessageBox.Show(BackupStatusText.Text, L.T("復元エラー"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -285,7 +288,7 @@ namespace EnjoypcMovies.Views
 
         private void AddFolder_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new OpenFolderDialog { Title = "自動監視する動画フォルダーを選択" };
+            var dialog = new OpenFolderDialog { Title = L.T("自動監視する動画フォルダーを選択") };
             if (dialog.ShowDialog() == true && !_folders.Contains(dialog.FolderName, StringComparer.OrdinalIgnoreCase))
             {
                 _folders.Add(dialog.FolderName);
@@ -304,8 +307,8 @@ namespace EnjoypcMovies.Views
         {
             var dialog = new OpenFileDialog
             {
-                Title = "外部プレイヤーの実行ファイルを選択",
-                Filter = "実行ファイル (*.exe)|*.exe|すべてのファイル (*.*)|*.*"
+                Title = L.T("外部プレイヤーの実行ファイルを選択"),
+                Filter = L.T("実行ファイル (*.exe)|*.exe|すべてのファイル (*.*)|*.*")
             };
             if (dialog.ShowDialog() == true)
             {
@@ -317,8 +320,8 @@ namespace EnjoypcMovies.Views
         private void ResetDefaults_Click(object sender, RoutedEventArgs e)
         {
             var result = MessageBox.Show(
-                "設定を初めの状態に戻しますか？（監視フォルダー一覧はクリアされます）",
-                "確認",
+                L.T("設定を初めの状態に戻しますか？（監視フォルダー一覧はクリアされます）"),
+                L.T("確認"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
@@ -328,9 +331,22 @@ namespace EnjoypcMovies.Views
             }
         }
 
+        /// <summary>言語を変えて保存したとき true。呼んだ側（メインの窓）が、アプリを起動し直す。</summary>
+        public bool LanguageChanged { get; private set; }
+
         private void Save_Click(object sender, RoutedEventArgs e)
         {
             var s = _settingsService.Current;
+
+            // 言語は、起動のときに決まる。変えたときは、起動し直してよいか先に確かめる（「いいえ」なら何も保存しない）。
+            string newLang = (LanguageCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "auto";
+            string oldLang = s.Language is "ja" or "en" ? s.Language : "auto";
+            bool languageChanged = newLang != oldLang;
+            if (languageChanged && MessageBox.Show(this,
+                    L.T("言語を変えました。アプリを起動し直します。よろしいですか？"), "言語（Language）",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            s.Language = newLang;
 
             if (ThumbnailCountCombo.SelectedItem is ComboBoxItem tItem && int.TryParse(tItem.Tag?.ToString(), out int tCount))
                 s.ThumbnailCount = tCount;
@@ -343,6 +359,12 @@ namespace EnjoypcMovies.Views
 
             s.UseInternalPlayer = UseInternalPlayerRadio.IsChecked == true;
             s.ExternalPlayerPath = ExternalPlayerPathBox.Text.Trim();
+
+            if (UpscaleStartCombo.SelectedItem is ComboBoxItem usItem &&
+                Enum.TryParse<UpscaleStartKind>(usItem.Tag?.ToString(), out var startKind))
+            {
+                s.UpscaleStart = startKind;
+            }
 
             if (DefaultUpscaleCombo.SelectedItem is ComboBoxItem uItem &&
                 Enum.TryParse<UpscaleMode>(uItem.Tag?.ToString(), out var mode))
@@ -359,6 +381,7 @@ namespace EnjoypcMovies.Views
             s.DeletePhysicalFileOnPurge = false;
 
             _settingsService.Save();
+            LanguageChanged = languageChanged;
             DialogResult = true;
             Close();
         }

@@ -78,15 +78,15 @@ namespace EnjoypcMovies.Services
         private static string NormalizeColor(string? colorHex)
         {
             colorHex = (colorHex ?? "").Trim();
-            if (!HexColor.IsMatch(colorHex)) throw new ArgumentException("色は #RRGGBB の形で指定してください。", nameof(colorHex));
+            if (!HexColor.IsMatch(colorHex)) throw new ArgumentException(L.T("色は #RRGGBB の形で指定してください。"), nameof(colorHex));
             return colorHex.ToUpperInvariant();
         }
 
         private static string NormalizeName(string? name, string what, int max = 100)
         {
             string n = (name ?? "").Trim();
-            if (n.Length == 0) throw new ArgumentException($"{what}の名前を入力してください。", nameof(name));
-            if (n.Length > max) throw new ArgumentException($"{what}の名前は{max}文字以内にしてください。", nameof(name));
+            if (n.Length == 0) throw new ArgumentException(what == "グループ" ? L.T("グループの名前を入力してください。") : L.T("スマートフォルダーの名前を入力してください。"), nameof(name));
+            if (n.Length > max) throw new ArgumentException(what == "グループ" ? L.F("グループの名前は{0}文字以内にしてください。", max) : L.F("スマートフォルダーの名前は{0}文字以内にしてください。", max), nameof(name));
             return n;
         }
 
@@ -296,7 +296,7 @@ namespace EnjoypcMovies.Services
             }
             catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
             {
-                throw new InvalidOperationException($"「{n}」という名前のグループはもうあります。", ex);
+                throw new InvalidOperationException(L.F("「{0}」という名前のグループはもうあります。", n), ex);
             }
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT id, name, color_hex, sort_order FROM tag_groups WHERE name = $n COLLATE NOCASE;";
@@ -313,7 +313,7 @@ namespace EnjoypcMovies.Services
             try { await ExecAsync(conn, null, "UPDATE tag_groups SET name = $n WHERE id = $id;", ("$n", n), ("$id", groupId)); }
             catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
             {
-                throw new InvalidOperationException($"「{n}」という名前のグループはもうあります。", ex);
+                throw new InvalidOperationException(L.F("「{0}」という名前のグループはもうあります。", n), ex);
             }
         }
 
@@ -401,7 +401,7 @@ namespace EnjoypcMovies.Services
             try
             {
                 if (groupId.HasValue && await ScalarLongAsync(conn, tx, "SELECT id FROM tag_groups WHERE id = $id;", ("$id", groupId.Value)) == null)
-                    throw new InvalidOperationException("指定されたグループが見つかりません。");
+                    throw new InvalidOperationException(L.T("指定されたグループが見つかりません。"));
                 await MoveLabelToGroupCoreAsync(conn, tx, labelId, groupId);
                 await tx.CommitAsync();
             }
@@ -426,7 +426,7 @@ namespace EnjoypcMovies.Services
                     cmd.CommandText = "SELECT group_id, palette_slot FROM labels WHERE id = $id;";
                     cmd.Parameters.AddWithValue("$id", labelId);
                     await using var r = await cmd.ExecuteReaderAsync();
-                    if (!await r.ReadAsync()) throw new InvalidOperationException("対象のタグが見つかりません。");
+                    if (!await r.ReadAsync()) throw new InvalidOperationException(L.T("対象のタグが見つかりません。"));
                     groupId = r.IsDBNull(0) ? null : r.GetInt64(0);
                     oldSlot = r.IsDBNull(1) ? null : r.GetInt64(1);
                 }
@@ -602,7 +602,7 @@ namespace EnjoypcMovies.Services
         {
             string n = NormalizeName(name, "スマートフォルダー");
             string q = (query ?? "").Trim();
-            if (q.Length == 0) throw new ArgumentException("検索の文字が空です。", nameof(query));
+            if (q.Length == 0) throw new ArgumentException(L.T("検索の文字が空です。"), nameof(query));
             await using var conn = await OpenAsync();
             await using var cmd = conn.CreateCommand();
             cmd.CommandText = @"INSERT INTO smart_folders (name, query, sort_order)
@@ -625,7 +625,7 @@ namespace EnjoypcMovies.Services
         public async Task UpdateSmartFolderQueryAsync(long id, string query)
         {
             string q = (query ?? "").Trim();
-            if (q.Length == 0) throw new ArgumentException("検索の文字が空です。", nameof(query));
+            if (q.Length == 0) throw new ArgumentException(L.T("検索の文字が空です。"), nameof(query));
             await using var conn = await OpenAsync();
             await ExecAsync(conn, null, "UPDATE smart_folders SET query = $q WHERE id = $id;", ("$q", q), ("$id", id));
         }

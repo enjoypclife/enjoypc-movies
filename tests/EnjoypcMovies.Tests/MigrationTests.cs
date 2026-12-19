@@ -63,7 +63,7 @@ public class MigrationTests
         Assert.Equal(1, t.Scalar("SELECT COUNT(1) FROM sqlite_master WHERE name = 'idx_labels_group_sort';"));
         Assert.Equal(1, t.Scalar("SELECT COUNT(1) FROM sqlite_master WHERE name = 'idx_videos_watched_at';"));
         // 移す前の写し
-        Assert.Single(Directory.GetFiles(t.BackupDir, "pre-migration-v4-*.db"));
+        Assert.Single(Directory.GetFiles(t.BackupDir, $"pre-migration-v{DatabaseService.CurrentSchemaVersion}-*.db"));
         // 枠：グループごとに若い順
         Assert.Equal(1, t.Scalar("SELECT palette_slot FROM labels WHERE name = '旅行';"));
         Assert.Equal(2, t.Scalar("SELECT palette_slot FROM labels WHERE name = '猫';"));
@@ -76,7 +76,7 @@ public class MigrationTests
     {
         using var t = SeedV2();
         await t.Service().InitializeAsync(t.BackupDir);
-        string backup = Directory.GetFiles(t.BackupDir, "pre-migration-v4-*.db").Single();
+        string backup = Directory.GetFiles(t.BackupDir, $"pre-migration-v{DatabaseService.CurrentSchemaVersion}-*.db").Single();
         using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={backup};Mode=ReadOnly");
         c.Open();
         using var cmd = c.CreateCommand();
@@ -95,7 +95,7 @@ public class MigrationTests
         await t.Service().InitializeAsync(t.BackupDir);
         Assert.Equal(labels, t.Scalar("SELECT COUNT(1) FROM labels;"));
         Assert.Equal(1, t.Scalar("SELECT COUNT(1) FROM tag_groups;"));
-        Assert.Single(Directory.GetFiles(t.BackupDir, "pre-migration-v4-*.db"));
+        Assert.Single(Directory.GetFiles(t.BackupDir, $"pre-migration-v{DatabaseService.CurrentSchemaVersion}-*.db"));
     }
 
     [Fact]

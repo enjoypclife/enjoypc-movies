@@ -22,7 +22,7 @@ public class StartupScanTests
     }
 
     [Fact]
-    public async Task 版3のDBは版4に上がり_表が足され_移す前の写しが残る()
+    public async Task 版3のDBは今の版に上がり_表が足され_移す前の写しが残る()
     {
         using var t = new TestDb();
         await t.CreateCurrentAsync();
@@ -31,11 +31,11 @@ public class StartupScanTests
 
         await t.Service().InitializeAsync(t.BackupDir);
 
-        Assert.Equal(4, t.Scalar("PRAGMA user_version;"));
+        Assert.Equal(DatabaseService.CurrentSchemaVersion, t.Scalar("PRAGMA user_version;"));
         foreach (var table in new[] { "excluded_files", "scan_failures" })
             Assert.Equal(1, t.Scalar("SELECT COUNT(1) FROM sqlite_master WHERE type = 'table' AND name = $n;", ("$n", table)));
         Assert.Equal(1, t.Scalar("SELECT COUNT(1) FROM videos;"));
-        string backup = Assert.Single(Directory.GetFiles(t.BackupDir, "pre-migration-v4-*.db"));
+        string backup = Assert.Single(Directory.GetFiles(t.BackupDir, $"pre-migration-v{DatabaseService.CurrentSchemaVersion}-*.db"));
         using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={backup};Mode=ReadOnly;Pooling=False"))
         {
             c.Open();
@@ -46,7 +46,7 @@ public class StartupScanTests
 
         // もう一度開いても、写しは増えない
         await t.Service().InitializeAsync(t.BackupDir);
-        Assert.Single(Directory.GetFiles(t.BackupDir, "pre-migration-v4-*.db"));
+        Assert.Single(Directory.GetFiles(t.BackupDir, $"pre-migration-v{DatabaseService.CurrentSchemaVersion}-*.db"));
     }
 
     [Fact]

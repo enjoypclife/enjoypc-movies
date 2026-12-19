@@ -1,8 +1,8 @@
-﻿<Window x:Class="EnjoypcMovies.Views.PlayerWindow"
+﻿<Window xmlns:l="clr-namespace:EnjoypcMovies" x:Class="EnjoypcMovies.Views.PlayerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wf="clr-namespace:System.Windows.Forms;assembly=System.Windows.Forms"
-        Title="ENJOYPC MOVIES 再生" Height="760" Width="1280"
+        Title="{l:Tr 'ENJOYPC MOVIES 再生'}" Height="760" Width="1280"
         MinWidth="640" MinHeight="400" ResizeMode="CanResize" WindowStartupLocation="Manual"
         Background="#000000" Foreground="#F3F4F6"
         PreviewKeyDown="Window_PreviewKeyDown"
@@ -217,7 +217,7 @@
                             <StackPanel Orientation="Horizontal" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,0">
                                 <!-- 高画質のときは ✦ を前に付ける（Tag が "spark" のとき） -->
                                 <Path x:Name="spark" Data="{StaticResource IconSpark}" Fill="#60A5FA" Stretch="Uniform" Width="13" Height="13" Margin="0,0,5,0" Visibility="Collapsed"/>
-                                <TextBlock x:Name="prefix" Text="高画質：" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                <TextBlock x:Name="prefix" Text="{l:Tr '高画質：'}" VerticalAlignment="Center" Visibility="Collapsed"/>
                                 <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" VerticalAlignment="Center"/>
                                 <Path Data="{StaticResource IconChevron}" Fill="#9CA3AF" Stretch="Uniform" Width="8" Height="6" Margin="4,1,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -267,17 +267,17 @@
                 <StackPanel>
                     <TextBlock x:Name="FailTitle" FontSize="20" FontWeight="SemiBold" Foreground="#F3F4F6" TextWrapping="Wrap"/>
                     <TextBlock x:Name="FailFile" FontSize="12" Foreground="#9CA3AF" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="考えられる理由" FontSize="13" FontWeight="SemiBold" Foreground="#E5E7EB" Margin="0,18,0,4"/>
+                    <TextBlock Text="{l:Tr '考えられる理由'}" FontSize="13" FontWeight="SemiBold" Foreground="#E5E7EB" Margin="0,18,0,4"/>
                     <TextBlock FontSize="13" Foreground="#C9CFD9" LineHeight="20" TextWrapping="Wrap"
-                               Text="・ファイルが壊れている&#x0a;・コピーの保護（DRM）がかかっている&#x0a;・このアプリが対応していない形式"/>
+                               Text="{l:Tr '・ファイルが壊れている&#x0a;・コピーの保護（DRM）がかかっている&#x0a;・このアプリが対応していない形式'}"/>
                     <TextBlock x:Name="FailDetail" FontSize="12" Foreground="#8B93A1" Margin="0,14,0,0" TextWrapping="Wrap"/>
                     <TextBlock FontSize="12" Foreground="#8B93A1" Margin="0,6,0,0" TextWrapping="Wrap"
-                               Text="このアプリは中に再生の部品を持っていて、Windows のコーデックは使いません。コーデックパックを入れても直りません。"/>
+                               Text="{l:Tr 'このアプリは中に再生の部品を持っていて、Windows のコーデックは使いません。コーデックパックを入れても直りません。'}"/>
                     <WrapPanel Margin="0,20,0,0">
-                        <Button Style="{StaticResource BarBtn}" Width="Auto" Height="34" Background="#2A3140" Padding="14,0" Margin="0,0,8,8" Content="ファイルの場所を開く" Click="FailReveal_Click"/>
-                        <Button Style="{StaticResource BarBtn}" Width="Auto" Height="34" Background="#2A3140" Padding="14,0" Margin="0,0,8,8" Content="ほかのアプリで開く" Click="FailOpenOther_Click"/>
-                        <Button Style="{StaticResource BarBtn}" Width="Auto" Height="34" Background="#2A3140" Padding="14,0" Margin="0,0,8,8" Content="次の動画" Click="NextVideo_Click"/>
-                        <Button Style="{StaticResource BarBtn}" Width="Auto" Height="34" Background="#2A3140" Padding="14,0" Margin="0,0,0,8" Content="閉じる" Click="FailClose_Click"/>
+                        <Button Style="{StaticResource BarBtn}" Width="Auto" Height="34" Background="#2A3140" Padding="14,0" Margin="0,0,8,8" Content="{l:Tr 'ファイルの場所を開く'}" Click="FailReveal_Click"/>
+                        <Button Style="{StaticResource BarBtn}" Width="Auto" Height="34" Background="#2A3140" Padding="14,0" Margin="0,0,8,8" Content="{l:Tr 'ほかのアプリで開く'}" Click="FailOpenOther_Click"/>
+                        <Button Style="{StaticResource BarBtn}" Width="Auto" Height="34" Background="#2A3140" Padding="14,0" Margin="0,0,8,8" Content="{l:Tr '次の動画'}" Click="NextVideo_Click"/>
+                        <Button Style="{StaticResource BarBtn}" Width="Auto" Height="34" Background="#2A3140" Padding="14,0" Margin="0,0,0,8" Content="{l:Tr '閉じる'}" Click="FailClose_Click"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>
@@ -307,8 +307,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock x:Name="CurrentTimeText" Grid.Column="0" Text="0:00" FontSize="12" Foreground="#9CA3AF" VerticalAlignment="Center"/>
                         <Slider x:Name="SeekSlider" Grid.Column="1" Style="{StaticResource BarSlider}" Minimum="0" Maximum="100"
-                                Margin="10,0" VerticalAlignment="Center"
-                                PreviewMouseDown="SeekSlider_MouseDown" PreviewMouseUp="SeekSlider_MouseUp"/>
+                                Margin="10,0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="TotalTimeText" Grid.Column="2" Text="0:00" FontSize="12" Foreground="#9CA3AF"
                                    VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
@@ -318,17 +317,17 @@
                         <StackPanel x:Name="BtnRowPanel" Orientation="Horizontal">
                             <!-- 続きから始めたときだけ、数秒出す。映像の上には重ねられないので、帯の左はしに出す（帯の高さは変えない） -->
                             <Button x:Name="RestartButton" Style="{StaticResource BarBtn}" Width="Auto" Padding="10,0" Margin="0,0,16,0"
-                                    Background="#2A3140" FontSize="12" Content="最初から" Click="Restart_Click" Visibility="Collapsed"/>
+                                    Background="#2A3140" FontSize="12" Content="{l:Tr '最初から'}" Click="Restart_Click" Visibility="Collapsed"/>
                             <ComboBox x:Name="UpscaleCombo" Style="{StaticResource BarCombo}" Tag="spark" Width="184" SelectedIndex="1"
                                       ItemContainerStyle="{StaticResource BarUpscaleItem}"
-                                      DropDownClosed="Combo_DropDownClosed" SelectionChanged="UpscaleCombo_SelectionChanged" VerticalAlignment="Center" ToolTip="高画質化（拡大のしかた）">
-                                <ComboBoxItem Content="オフ" DataContext="オフ（mpv の初めの拡大）" Tag="なにも足さず、mpv の初めの拡大のままで映します。いちばん軽い。"/>
-                                <ComboBoxItem Content="標準" DataContext="標準（内蔵の高画質化）" Tag="内蔵の高画質化。ふだんはこれで十分です。"/>
-                                <ComboBoxItem Content="実写をくっきり" DataContext="実写をくっきり（FSR）" Tag="実写の映像向け。重いときは自動で 1 段下げます。"/>
-                                <ComboBoxItem Content="アニメをくっきり" DataContext="アニメをくっきり（Anime4K）" Tag="アニメの線をくっきり。重いときは自動で 1 段下げます。"/>
+                                      DropDownClosed="Combo_DropDownClosed" SelectionChanged="UpscaleCombo_SelectionChanged" VerticalAlignment="Center" ToolTip="{l:Tr '高画質化（拡大のしかた）'}">
+                                <ComboBoxItem Content="{l:Tr 'オフ'}" DataContext="{l:Tr 'オフ（mpv の初めの拡大）'}" Tag="{l:Tr 'なにも足さず、mpv の初めの拡大のままで映します。いちばん軽い。'}"/>
+                                <ComboBoxItem Content="{l:Tr '標準'}" DataContext="{l:Tr '標準（内蔵の高画質化）'}" Tag="{l:Tr '内蔵の高画質化。ふだんはこれで十分です。'}"/>
+                                <ComboBoxItem Content="{l:Tr '実写をくっきり'}" DataContext="{l:Tr '実写をくっきり（FSR）'}" Tag="{l:Tr '実写の映像向け。重いときは自動で 1 段下げます。'}"/>
+                                <ComboBoxItem Content="{l:Tr 'アニメをくっきり'}" DataContext="{l:Tr 'アニメをくっきり（Anime4K）'}" Tag="{l:Tr 'アニメの線をくっきり。重いときは自動で 1 段下げます。'}"/>
                             </ComboBox>
                             <ComboBox x:Name="SpeedCombo" Style="{StaticResource BarCombo}" Width="58" SelectedIndex="1" Margin="2,0,28,0"
-                                      DropDownClosed="Combo_DropDownClosed" SelectionChanged="SpeedCombo_SelectionChanged" ToolTip="再生の速さ">
+                                      DropDownClosed="Combo_DropDownClosed" SelectionChanged="SpeedCombo_SelectionChanged" ToolTip="{l:Tr '再生の速さ'}">
                                 <ComboBoxItem Content="0.75x"/>
                                 <ComboBoxItem Content="1.0x"/>
                                 <ComboBoxItem Content="1.25x"/>
@@ -336,32 +335,32 @@
                                 <ComboBoxItem Content="2.0x"/>
                             </ComboBox>
 
-                            <Button x:Name="PreviousVideoButton" Style="{StaticResource BarBtn}" Click="PreviousVideo_Click" ToolTip="前の動画（PageUp）" Margin="0,0,2,0">
+                            <Button x:Name="PreviousVideoButton" Style="{StaticResource BarBtn}" Click="PreviousVideo_Click" ToolTip="{l:Tr '前の動画（PageUp）'}" Margin="0,0,2,0">
                                 <Path Style="{StaticResource BarIcon}" Data="{StaticResource IconPrev}"/>
                             </Button>
-                            <Button Style="{StaticResource BarBtn}" Click="SkipBack_Click" ToolTip="5秒もどる（←）" Margin="0,0,2,0">
+                            <Button Style="{StaticResource BarBtn}" Click="SkipBack_Click" ToolTip="{l:Tr '5秒もどる（←）'}" Margin="0,0,2,0">
                                 <Path Style="{StaticResource BarIcon}" Data="{StaticResource IconBack5}"/>
                             </Button>
-                            <Button x:Name="PlayPauseButton" Style="{StaticResource BarBtn}" Width="32" Height="32" Click="PlayPause_Click" ToolTip="一時停止（Space）" Margin="0,0,2,0">
+                            <Button x:Name="PlayPauseButton" Style="{StaticResource BarBtn}" Width="32" Height="32" Click="PlayPause_Click" ToolTip="{l:Tr '一時停止（Space）'}" Margin="0,0,2,0">
                                 <Path x:Name="PlayPausePath" Style="{StaticResource BarIcon}" Width="18" Height="18" Data="{StaticResource IconPause}"
                                       RenderTransformOrigin="0.5,0.5"><Path.RenderTransform><TranslateTransform x:Name="PlayShift" X="0"/></Path.RenderTransform></Path>
                             </Button>
-                            <Button Style="{StaticResource BarBtn}" Click="SkipForward_Click" ToolTip="5秒進む（→）" Margin="0,0,2,0">
+                            <Button Style="{StaticResource BarBtn}" Click="SkipForward_Click" ToolTip="{l:Tr '5秒進む（→）'}" Margin="0,0,2,0">
                                 <Path Style="{StaticResource BarIcon}" Data="{StaticResource IconFwd5}"/>
                             </Button>
-                            <Button x:Name="NextVideoButton" Style="{StaticResource BarBtn}" Click="NextVideo_Click" ToolTip="次の動画（PageDown）" Margin="0,0,28,0">
+                            <Button x:Name="NextVideoButton" Style="{StaticResource BarBtn}" Click="NextVideo_Click" ToolTip="{l:Tr '次の動画（PageDown）'}" Margin="0,0,28,0">
                                 <Path Style="{StaticResource BarIcon}" Data="{StaticResource IconNext}"/>
                             </Button>
 
-                            <Button x:Name="MuteButton" Style="{StaticResource BarBtn}" Click="Mute_Click" ToolTip="音を消す（M）" Margin="0,0,4,0">
+                            <Button x:Name="MuteButton" Style="{StaticResource BarBtn}" Click="Mute_Click" ToolTip="{l:Tr '音を消す（M）'}" Margin="0,0,4,0">
                                 <Path x:Name="MutePath" Style="{StaticResource BarIcon}" Data="{StaticResource IconSpeaker}"/>
                             </Button>
                             <Slider x:Name="VolumeSlider" Style="{StaticResource BarSlider}" Width="110" Minimum="0" Maximum="100" Value="80"
-                                    VerticalAlignment="Center" ValueChanged="VolumeSlider_ValueChanged" ToolTip="音量（↑↓）"/>
+                                    VerticalAlignment="Center" ValueChanged="VolumeSlider_ValueChanged" ToolTip="{l:Tr '音量（↑↓）'}"/>
                             <TextBlock x:Name="VolumeText" Text="80%" FontSize="10" Foreground="#9CA3AF" Width="32" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <Button x:Name="BossButton" Style="{StaticResource BarBtn}" Width="Auto" MinWidth="28" Padding="8,0" Content="隠す"
-                                    Click="Boss_Click" ToolTip="窓をすべて隠す（選んだキーを 2 回すばやく押しても同じ）" Margin="0,0,2,0" Visibility="Collapsed"/>
-                            <Button x:Name="FullscreenButton" Style="{StaticResource BarBtn}" Click="Fullscreen_Click" ToolTip="全画面（F）">
+                            <Button x:Name="BossButton" Style="{StaticResource BarBtn}" Width="Auto" MinWidth="28" Padding="8,0" Content="{l:Tr '隠す'}"
+                                    Click="Boss_Click" ToolTip="{l:Tr '窓をすべて隠す（選んだキーを 2 回すばやく押しても同じ）'}" Margin="0,0,2,0" Visibility="Collapsed"/>
+                            <Button x:Name="FullscreenButton" Style="{StaticResource BarBtn}" Click="Fullscreen_Click" ToolTip="{l:Tr '全画面（F）'}">
                                 <Path x:Name="FullscreenPath" Style="{StaticResource BarIcon}" Data="{StaticResource IconFullscreen}"/>
                             </Button>
                         </StackPanel>
@@ -372,7 +371,7 @@
 
         <Border Grid.Row="0" VerticalAlignment="Top" HorizontalAlignment="Left"
                 Background="#B30F1115" CornerRadius="6" Padding="10,5" Margin="14" Visibility="Collapsed">
-            <TextBlock x:Name="UpscaleStatusLabel" Text="高画質化: オフ" FontSize="12" Foreground="#60A5FA" FontWeight="SemiBold"/>
+            <TextBlock x:Name="UpscaleStatusLabel" Text="{l:Tr '高画質化: オフ'}" FontSize="12" Foreground="#60A5FA" FontWeight="SemiBold"/>
         </Border>
 
         <!-- 全画面のあいだだけ使う、映像の上に重ねる窓（映像の窓の上には WPF の部品を重ねられないため、Popup を使う） -->

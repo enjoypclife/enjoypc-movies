@@ -8,8 +8,12 @@ using System.Text.Json.Serialization;
 
 namespace EnjoypcMovies.Services
 {
+    public enum UpscaleStartKind { Fixed, Last }
+
     public class AppSettings
     {
+        /// <summary>画面の言語：auto（Windows の表示の言語に合わせる）・ja・en。古い設定ファイルに無いときは auto。</summary>
+        public string Language { get; set; } = "auto";
         /// <summary>1本あたりに作る場面の枚数（6＝標準 か 12）。変えると裏で帯の画像を作り直す。</summary>
         public int ThumbnailCount { get; set; } = 6;
         /// <summary>最初のセットアップ（作る枚数の選択）を済ませたか。</summary>
@@ -37,11 +41,24 @@ namespace EnjoypcMovies.Services
         public int ScanConcurrency { get; set; } = 4;
 
         public List<string> WatchedFolders { get; set; } = new();
+        /// <summary>
+        /// 「＋」や窓に落として登録したフォルダー（監視していないものも入る）。仕分け・サーチの左の「動画のフォルダー」に出す。
+        /// null は 1.1.0 より前の設定。起動のときに、監視フォルダーと一覧の動画の場所から作る（MainViewModel）。
+        /// </summary>
+        public List<string>? AddedFolders { get; set; } = null;
         public bool AutoWatchOnStartup { get; set; } = true;
 
         public bool UseInternalPlayer { get; set; } = true;
         public string ExternalPlayerPath { get; set; } = "";
         public UpscaleMode DefaultUpscaleMode { get; set; } = UpscaleMode.Sharpness;
+        /// <summary>再生を始めるときの高画質化：Last＝最後に自分で選んだもの（初め）、Fixed＝設定で決めたもの。</summary>
+        public UpscaleStartKind UpscaleStart { get; set; } = UpscaleStartKind.Last;
+        /// <summary>最後にユーザーが自分で選んだ高画質化（まだ選んでいなければ null）。自動で下げた・使えず戻したものは入れない。</summary>
+        public UpscaleMode? LastUpscaleMode { get; set; } = null;
+        /// <summary>再生を始めるときに使う高画質化。「最後に選んだもの」でも、まだ無ければ設定で決めたものを使う。</summary>
+        [JsonIgnore]
+        public UpscaleMode StartUpscaleMode =>
+            UpscaleStart == UpscaleStartKind.Last && LastUpscaleMode is UpscaleMode m ? m : DefaultUpscaleMode;
         public int DefaultVolume { get; set; } = 80;
         /// <summary>起動して一覧が出たあと、手が空いたら再生の窓を隠したまま作り、mpv を準備しておく。初めはオン。</summary>
         public bool PreparePlayerInAdvance { get; set; } = true;

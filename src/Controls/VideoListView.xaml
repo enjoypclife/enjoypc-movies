@@ -1,4 +1,4 @@
-<UserControl x:Class="EnjoypcMovies.Controls.VideoListView"
+<UserControl xmlns:l="clr-namespace:EnjoypcMovies" x:Class="EnjoypcMovies.Controls.VideoListView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:EnjoypcMovies.Controls"
@@ -64,14 +64,14 @@
                                            LineHeight="12" LineStackingStrategy="BlockLineHeight"/>
                             </Border>
                             <TextBlock Text="&#xEB52;" FontFamily="Segoe MDL2 Assets" Foreground="#F472B6" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0"
-                                       Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVis}}" ToolTip="お気に入り"/>
+                                       Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVis}}" ToolTip="{l:Tr 'お気に入り'}"/>
                             <Border Background="#16A34A" CornerRadius="3" Padding="7,0" Margin="0,0,6,0" Height="18" VerticalAlignment="Center"
-                                    Visibility="{Binding IsKeep, Converter={StaticResource BoolToVis}}" ToolTip="いちばん良いもの（解像度→大きさの順）">
-                                <TextBlock Text="残す" FontSize="10" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Visibility="{Binding IsKeep, Converter={StaticResource BoolToVis}}" ToolTip="{l:Tr 'いちばん良いもの（解像度→大きさの順）'}">
+                                <TextBlock Text="{l:Tr '残す'}" FontSize="10" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            LineHeight="12" LineStackingStrategy="BlockLineHeight"/>
                             </Border>
                             <Border Background="#16A34A" CornerRadius="9" Width="18" Height="18" VerticalAlignment="Center"
-                                    Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}" ToolTip="この場所の条件から外れました（読み直すと一覧から消えます）">
+                                    Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}" ToolTip="{l:Tr 'この場所の条件から外れました（読み直すと一覧から消えます）'}">
                                 <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                         </StackPanel>
@@ -124,7 +124,7 @@
                   PreviewMouseLeftButtonDown="Rows_PreviewMouseLeftButtonDown"
                   PreviewMouseRightButtonDown="Rows_PreviewMouseRightButtonDown"
                   PreviewMouseRightButtonUp="Rows_PreviewMouseRightButtonUp"
-                  AutomationProperties.Name="動画の一覧">
+                  AutomationProperties.Name="{l:Tr '動画の一覧'}">
         <ItemsControl.Template>
             <ControlTemplate TargetType="ItemsControl">
                 <ScrollViewer x:Name="PART_Scroll" Focusable="False" CanContentScroll="True"

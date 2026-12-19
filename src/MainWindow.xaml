@@ -1,9 +1,10 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window xmlns:l="clr-namespace:EnjoypcMovies" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:EnjoypcMovies.ViewModels" xmlns:models="clr-namespace:EnjoypcMovies.Models"
         xmlns:controls="clr-namespace:EnjoypcMovies.Controls" xmlns:views="clr-namespace:EnjoypcMovies.Views"
         x:Class="EnjoypcMovies.MainWindow" Title="ENJOYPC MOVIES" Height="900" Width="1540" MinHeight="600" MinWidth="960"
-        Background="#0B0E13" Foreground="#E5E7EB" PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp" Closed="Window_Closed">
+        Background="#0B0E13" Foreground="#E5E7EB" PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp" Closed="Window_Closed"
+        AllowDrop="True" PreviewDragEnter="Window_PreviewDragOver" PreviewDragOver="Window_PreviewDragOver" PreviewDrop="Window_PreviewDrop">
 
     <Window.DataContext>
         <vm:MainViewModel/>
@@ -70,12 +71,13 @@
             <Setter Property="Foreground" Value="#C9D3E0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Width" Value="140"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
                             <Border x:Name="Bg" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="13,0" Height="34">
-                                <ContentPresenter VerticalAlignment="Center"/>
+                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
                             </Border>
                             <Border x:Name="Line" Height="3" CornerRadius="1.5" Background="#60A5FA" VerticalAlignment="Bottom" Margin="14,0,14,1" Visibility="Collapsed"/>
                         </Grid>
@@ -176,9 +178,14 @@
 
         <!-- ===== 上の帯 ===== -->
         <Border Grid.Row="0" Background="#121720" BorderBrush="#283140" BorderThickness="0,0,0,1" Padding="18,0">
-            <DockPanel LastChildFill="False">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="280"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*" MinWidth="280"/>
+                </Grid.ColumnDefinitions>
                 <!-- ロゴ：アイコンと、大文字の2段（ENJOYPC WIDGETS と同じ作り。下の段はアクセントの青） -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0" AutomationProperties.Name="ENJOYPC MOVIES">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" AutomationProperties.Name="ENJOYPC MOVIES">
                     <Image Source="/Assets/app-256.png" Width="34" Height="34" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="ENJOYPC" FontFamily="Segoe UI" FontSize="17" FontWeight="Black" LineHeight="18" LineStackingStrategy="BlockLineHeight" Foreground="#E5E7EB"/>
@@ -186,20 +193,20 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Border BorderBrush="#303A49" BorderThickness="1" CornerRadius="5" VerticalAlignment="Center" ClipToBounds="True" Margin="0,0,18,0">
+                <Border Grid.Column="1" BorderBrush="#303A49" BorderThickness="1" CornerRadius="5" VerticalAlignment="Center" HorizontalAlignment="Center" ClipToBounds="True">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton GroupName="Screen" Style="{StaticResource ScreenSwitch}" IsChecked="{Binding IsSearchScreen, Mode=TwoWay}"
-                                     ToolTip="動画をさがして見る画面（Ctrl+1）" AutomationProperties.Name="サーチ">
+                                     ToolTip="{l:Tr '動画をさがして見る画面（Ctrl+1）'}" AutomationProperties.Name="{l:Tr 'サーチ'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE721;" FontSize="14" VerticalAlignment="Center" Margin="0,0,9,0"/>
-                                <TextBlock Text="サーチ" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBlock Text="{l:Tr 'サーチ'}" FontSize="13" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton GroupName="Screen" Style="{StaticResource ScreenSwitch}" IsChecked="{Binding IsSortScreen, Mode=TwoWay}"
-                                     ToolTip="動画にタグを付けて仕分ける画面（Ctrl+2）" AutomationProperties.Name="仕分け">
+                                     ToolTip="{l:Tr '動画にタグを付けて仕分ける画面（Ctrl+2）'}" AutomationProperties.Name="{l:Tr '仕分け'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8EC;" FontSize="14" VerticalAlignment="Center" Margin="0,0,9,0"/>
-                                <TextBlock Text="仕分け" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBlock Text="{l:Tr '仕分け'}" FontSize="13" VerticalAlignment="Center"/>
                                 <Border Background="#F59E0B" CornerRadius="8" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                     <Border.Style>
                                         <Style TargetType="Border">
@@ -217,48 +224,50 @@
                     </StackPanel>
                 </Border>
 
-                <Button DockPanel.Dock="Right" Content="ⓘ 情報" Click="OpenAbout_Click" Style="{StaticResource DarkBtn}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                <Button DockPanel.Dock="Right" Content="⚙ 設定" Click="OpenSettings_Click" Style="{StaticResource DarkBtn}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                <Button x:Name="KeyHelpButton" DockPanel.Dock="Right" Click="KeyHelp_Click" Style="{StaticResource DarkBtn}" VerticalAlignment="Center" Margin="12,0,0,0"
-                        ToolTip="使えるキーの一覧を開く" AutomationProperties.Name="キー操作">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="KeyHelpButton" Click="KeyHelp_Click" Style="{StaticResource DarkBtn}" VerticalAlignment="Center" Margin="12,0,0,0"
+                        ToolTip="{l:Tr '使えるキーの一覧を開く'}" AutomationProperties.Name="{l:Tr 'キー操作'}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE765;" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                        <TextBlock Text="キー操作" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr 'キー操作'}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <Button Content="{l:Tr '⚙ 設定'}" Click="OpenSettings_Click" Style="{StaticResource DarkBtn}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <Button Content="{l:Tr 'ⓘ 情報'}" Click="OpenAbout_Click" ToolTip="{l:Tr '設定の「このアプリについて」を開きます（版・ライセンス・使っているソフト）'}" Style="{StaticResource DarkBtn}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                 <Popup x:Name="KeyHelpPopup" PlacementTarget="{Binding ElementName=KeyHelpButton}" Placement="Bottom" HorizontalOffset="-150" StaysOpen="False"
                        AllowsTransparency="True" PopupAnimation="Fade" Closed="KeyHelpPopup_Closed">
                     <Border Background="#171B23" BorderBrush="#303A49" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,4,10,10" MinWidth="280">
                         <StackPanel>
-                            <TextBlock Text="キー操作" FontSize="12" FontWeight="SemiBold" Foreground="#F3F4F6" Margin="0,0,0,8"/>
+                            <TextBlock Text="{l:Tr 'キー操作'}" FontSize="12" FontWeight="SemiBold" Foreground="#F3F4F6" Margin="0,0,0,8"/>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions>
                                     <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="Ctrl+1 / Ctrl+2" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="0" Grid.Column="1" Text="画面の切り替え" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="1" Text="Enter" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="1" Grid.Column="1" Text="再生" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="2" Text="F" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="2" Grid.Column="1" Text="お気に入りを付ける／外す" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="3" Text="L" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="3" Grid.Column="1" Text="あとでを付ける／外す" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="4" Text="Del" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="4" Grid.Column="1" Text="いらないにする（いらないの一覧ではもどす）" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="5" Text="Ctrl+Z" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="5" Grid.Column="1" Text="取り消し" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="6" Text="G" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="6" Grid.Column="1" Text="格子／行の切り替え" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="7" Text="E" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="7" Grid.Column="1" Text="場所を開く" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="8" Text="Ctrl+F" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="8" Grid.Column="1" Text="検索欄へ（仕分けではサーチに移る）" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="9" Text="Ctrl+A / Esc" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="9" Grid.Column="1" Text="すべて選ぶ／選ぶのをやめる" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="10" Text="↑↓←→" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="10" Grid.Column="1" Text="選ぶものを動かす" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="11" Text="1〜9（仕分けだけ）" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="11" Grid.Column="1" Text="パレットのタグを付ける／外す" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="12" Text="Tab / Shift+Tab（仕分けだけ）" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="12" Grid.Column="1" Text="パレットのグループを切り替え" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="13" Text="F5" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="13" Grid.Column="1" Text="一覧を読み直す" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="14" Text="Ctrl+T" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="14" Grid.Column="1" Text="タグを付ける欄へ" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
-                                <TextBlock Grid.Row="15" Text="Ctrl+I（サーチだけ）" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="15" Grid.Column="1" Text="「詳しく」を開く／閉じる（メモを書けます）" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="0" Text="Ctrl+1 / Ctrl+2" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="0" Grid.Column="1" Text="{l:Tr '画面の切り替え'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="1" Text="Enter" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{l:Tr '再生'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="2" Text="F" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="2" Grid.Column="1" Text="{l:Tr 'お気に入りを付ける／外す'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="3" Text="L" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="3" Grid.Column="1" Text="{l:Tr 'あとでを付ける／外す'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="4" Text="Del" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="4" Grid.Column="1" Text="{l:Tr 'いらないにする（いらないの一覧ではもどす）'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="5" Text="Ctrl+Z" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="5" Grid.Column="1" Text="{l:Tr '取り消し'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="6" Text="G" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="6" Grid.Column="1" Text="{l:Tr '格子／行の切り替え'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="7" Text="E" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="7" Grid.Column="1" Text="{l:Tr '場所を開く'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="8" Text="Ctrl+F" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="8" Grid.Column="1" Text="{l:Tr '検索欄へ（仕分けではサーチに移る）'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="9" Text="Ctrl+A / Esc" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="9" Grid.Column="1" Text="{l:Tr 'すべて選ぶ／選ぶのをやめる'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="10" Text="↑↓←→" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="10" Grid.Column="1" Text="{l:Tr '選ぶものを動かす'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="11" Text="{l:Tr '1〜9（仕分けだけ）'}" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="11" Grid.Column="1" Text="{l:Tr 'パレットのタグを付ける／外す'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="12" Text="{l:Tr 'Tab / Shift+Tab（仕分けだけ）'}" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="12" Grid.Column="1" Text="{l:Tr 'パレットのグループを切り替え'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="13" Text="F5" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="13" Grid.Column="1" Text="{l:Tr '一覧を読み直す'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="14" Text="Ctrl+T" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="14" Grid.Column="1" Text="{l:Tr 'タグを付ける欄へ'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
+                                <TextBlock Grid.Row="15" Text="{l:Tr 'Ctrl+I（サーチだけ）'}" Foreground="#93C5FD" FontSize="11" Margin="0,2,18,2"/><TextBlock Grid.Row="15" Grid.Column="1" Text="{l:Tr '「詳しく」を開く／閉じる（メモを書けます）'}" Foreground="#D1D5DB" FontSize="11" Margin="0,2"/>
                                 <TextBlock Grid.Row="16" Grid.ColumnSpan="2" Foreground="#9CA3AF" FontSize="11" TextWrapping="Wrap" MaxWidth="360" Margin="0,8,0,0"
-                                           Text="再生の窓：Space 一時停止／F 全画面／M 消音／↑↓ 音量／←→ 5 秒／Home 最初から／PageUp・PageDown 前後の動画／Esc 閉じる（全画面のときは全画面をやめる）"/>
+                                           Text="{l:Tr '再生の窓：Space 一時停止／F 全画面／M 消音／↑↓ 音量／←→ 5 秒／Home 最初から／PageUp・PageDown 前後の動画／Esc 閉じる（全画面のときは全画面をやめる）'}"/>
                             </Grid>
                         </StackPanel>
                     </Border>
                 </Popup>
-            </DockPanel>
+                </StackPanel>
+            </Grid>
         </Border>
 
         <!-- ===== サーチ画面（左：ライブラリ・スマートフォルダ・タグ・フォルダ／中：検索欄と一覧／右：詳しく） ===== -->

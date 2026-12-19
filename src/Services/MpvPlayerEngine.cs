@@ -190,7 +190,7 @@ namespace EnjoypcMovies.Services
             IntPtr h = mpv_create();
             PerfLog.Play($"mpv_create 後 vo={vo}");
             if (h == IntPtr.Zero)
-                throw new InvalidOperationException("libmpv-2.dll の初期化に失敗しました。libsフォルダーとDLLの依存ファイルを確認してください。");
+                throw new InvalidOperationException(L.T("libmpv-2.dll の初期化に失敗しました。libsフォルダーとDLLの依存ファイルを確認してください。"));
             try
             {
                 // wid / vo / hwdec等は初期化前にオプションとして設定する。
@@ -215,7 +215,7 @@ namespace EnjoypcMovies.Services
                 int err = mpv_initialize(h);
                 PerfLog.Play($"mpv_initialize 後 vo={vo} err={err}");
                 if (err < 0)
-                    throw new InvalidOperationException($"mpv_initialize エラーコード: {err}");
+                    throw new InvalidOperationException(L.F("mpv_initialize エラーコード: {0}", err));
                 return h;
             }
             catch
@@ -245,7 +245,7 @@ namespace EnjoypcMovies.Services
         {
             int result = mpv_set_option_string(h, name, value);
             if (result < 0)
-                throw new InvalidOperationException($"mpvオプション設定に失敗しました: {name} ({result})");
+                throw new InvalidOperationException(L.F("mpvオプション設定に失敗しました: {0} ({1})", name, result));
         }
 
         private string? GetString(string name)
@@ -461,15 +461,15 @@ namespace EnjoypcMovies.Services
         public string? UnavailableReason(UpscaleMode mode)
         {
             if (!IsShaderMode(mode)) return null;
-            if (!HasRealGpu) return "この PC には GPU が見つかりません";
+            if (!HasRealGpu) return L.T("この PC には GPU が見つかりません");
             // FSR.glsl は新しい描画（gpu-next）向けの書き方。古い描画（gpu）では読めないことを確かめた。
-            if (mode == UpscaleMode.RealLife4K && VoName != "gpu-next") return "この PC の描画（gpu）では FSR が読めません";
+            if (mode == UpscaleMode.RealLife4K && VoName != "gpu-next") return L.T("この PC の描画（gpu）では FSR が読めません");
             string[] files = mode == UpscaleMode.RealLife4K ? FsrFiles : Anime4KFiles;
             foreach (string f in files)
             {
                 string path = Path.Combine(_shaderDir, f);
-                if (!File.Exists(path)) return $"シェーダーのファイル（{f}）がありません";
-                if (!ShaderHashOk(f, path)) return $"シェーダーのファイル（{f}）が、同梱のものと違います（壊れているかもしれません）";
+                if (!File.Exists(path)) return L.F("シェーダーのファイル（{0}）がありません", f);
+                if (!ShaderHashOk(f, path)) return L.F("シェーダーのファイル（{0}）が、同梱のものと違います（壊れているかもしれません）", f);
             }
             return null;
         }
@@ -512,7 +512,7 @@ namespace EnjoypcMovies.Services
         /// <summary>段を変える。うまくいかなければ「標準」にして、Success=false と理由を返す。</summary>
         public UpscaleResult ApplyUpscaleMode(UpscaleMode mode)
         {
-            if (_mpvHandle == IntPtr.Zero) return new(mode, false, "プレイヤーが始まっていません");
+            if (_mpvHandle == IntPtr.Zero) return new(mode, false, L.T("プレイヤーが始まっていません"));
 
             string? reason = UnavailableReason(mode);
             if (reason == null)
@@ -635,13 +635,13 @@ namespace EnjoypcMovies.Services
         private void ChangeList(string prop, string op, string value)
         {
             int r = op == "clr" ? CommandRaw("change-list", prop, "clr", "") : CommandRaw("change-list", prop, op, value);
-            if (r < 0) throw new InvalidOperationException($"{prop} の {op} に失敗しました（{ErrorText(r)}）");
+            if (r < 0) throw new InvalidOperationException(L.F("{0} の {1} に失敗しました（{2}）", prop, op, ErrorText(r)));
         }
 
         private void SetProp(string name, string value)
         {
             int r = mpv_set_property_string(_mpvHandle, name, value);
-            if (r < 0) throw new InvalidOperationException($"{name} を {value} にできませんでした（{ErrorText(r)}）");
+            if (r < 0) throw new InvalidOperationException(L.F("{0} を {1} にできませんでした（{2}）", name, value, ErrorText(r)));
         }
 
         private static string ErrorText(int code)
@@ -654,7 +654,7 @@ namespace EnjoypcMovies.Services
         {
             int result = CommandRaw(args);
             if (result < 0)
-                throw new InvalidOperationException($"mpvコマンドに失敗しました: {string.Join(" ", args)} ({result})");
+                throw new InvalidOperationException(L.F("mpvコマンドに失敗しました: {0} ({1})", string.Join(" ", args), result));
         }
 
         private int CommandRaw(params string[] args)
@@ -759,7 +759,7 @@ namespace EnjoypcMovies.Services
             }
             catch { }
             bool real = names.Any(n => !NoGpuNames.Any(x => n.Contains(x, StringComparison.OrdinalIgnoreCase)));
-            return (real, names.Count == 0 ? "（不明）" : string.Join(" / ", names));
+            return (real, names.Count == 0 ? L.T("（不明）") : string.Join(" / ", names));
         }
     }
 }

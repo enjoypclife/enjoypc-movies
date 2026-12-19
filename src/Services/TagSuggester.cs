@@ -14,7 +14,7 @@ namespace EnjoypcMovies.Services
     public sealed record TagSuggestion(string Name, long? LabelId, SuggestionKind Kind)
     {
         public bool IsNew => LabelId == null;
-        public string Text => IsNew ? $"新しいタグ：{Name}" : Name;
+        public string Text => IsNew ? L.F("新しいタグ：{0}", Name) : Name;
     }
 
     /// <summary>候補を選ぶための、動画 1 本ぶんの材料。</summary>
@@ -36,11 +36,11 @@ namespace EnjoypcMovies.Services
         private static readonly string[][] ClassNames =
         {
             new[] { "4K", "2160p", "UHD" },
-            new[] { "フルHD", "FHD", "1080p", "フルＨＤ" },
+            new[] { "フルHD", "FHD", "1080p", "フルＨＤ", "Full HD", "FullHD" },
             new[] { "HD", "720p" },
             new[] { "SD" },
-            new[] { "短い" },
-            new[] { "長い" },
+            new[] { "短い", "Short" },
+            new[] { "長い", "Long" },
         };
 
         /// <summary>この動画が当てはまる、解像度・長さの基本の名前。</summary>

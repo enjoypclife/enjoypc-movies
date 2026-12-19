@@ -77,10 +77,10 @@ public sealed class ScanQueueService
         int checkpointInterval = 100,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(folder)) throw new ArgumentException("スキャン対象フォルダーが指定されていません。", nameof(folder));
-        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException($"フォルダーが見つかりません: {folder}");
+        if (string.IsNullOrWhiteSpace(folder)) throw new ArgumentException(L.T("登録するフォルダーが指定されていません。"), nameof(folder));
+        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(L.F("フォルダーが見つかりません: {0}", folder));
 
-        if (_activeRun != null) throw new InvalidOperationException("動画登録処理は既に実行中です。");
+        if (_activeRun != null) throw new InvalidOperationException(L.T("動画の登録は、もう動いています。"));
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _activeRun = linkedCts;
         cancellationToken = linkedCts.Token;
@@ -223,7 +223,7 @@ public sealed class ScanQueueService
             {
                 try { if (File.Exists(backupPath)) File.Delete(backupPath); } catch { }
                 Debug.WriteLine($"Database backup failed: {ex}");
-                Warning?.Invoke($"データベースバックアップに失敗しました: {ex.Message}");
+                Warning?.Invoke(L.F("データベースバックアップに失敗しました: {0}", ex.Message));
             }
         }
         finally { _backupGate.Release(); }

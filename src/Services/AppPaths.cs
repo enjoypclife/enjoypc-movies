@@ -34,7 +34,8 @@ public static class AppPaths
         return fallback;
     }
 
-    private static bool CanWrite(string dir)
+    /// <summary>そのフォルダーを作れて、中にファイルを書けるか（試しに書いて消す）。</summary>
+    public static bool CanWrite(string dir)
     {
         try
         {

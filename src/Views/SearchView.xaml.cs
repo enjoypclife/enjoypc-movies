@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using EnjoypcMovies.Controls;
@@ -25,6 +26,11 @@ namespace EnjoypcMovies.Views
             InitializeComponent();
             SizeChanged += (_, e) => DetailPanel.Width = NarrowWidth.Pick(e.NewSize.Width, 330, 300, 280);
             DataContextChanged += OnDataContextChanged;
+            // 「すべてのタグ」の一覧は、ボタンの右の端にそろえて下に出す。
+            TagPopup.CustomPopupPlacementCallback = (popupSize, targetSize, _) => new[]
+            {
+                new CustomPopupPlacement(new Point(targetSize.Width - popupSize.Width, targetSize.Height + 4), PopupPrimaryAxis.Horizontal),
+            };
         }
 
         private SearchViewModel? Vm => DataContext as SearchViewModel;
@@ -53,7 +59,7 @@ namespace EnjoypcMovies.Views
         {
             if (Vm is not { } vm) return;
             if (vm.Main.IsDetailPanelOpen == false) vm.Main.IsDetailPanelOpen = true;
-            if (vm.DetailCard == null) { vm.Main.StatusBarText = "先に一覧で動画を選んでください。"; return; }
+            if (vm.DetailCard == null) { vm.Main.StatusBarText = L.T("先に一覧で動画を選んでください。"); return; }
             Dispatcher.BeginInvoke(new Action(() => { NewTagBox.Focus(); Keyboard.Focus(NewTagBox); NewTagBox.SelectAll(); }),
                 System.Windows.Threading.DispatcherPriority.Input);
         }
@@ -103,21 +109,21 @@ namespace EnjoypcMovies.Views
             if (sceneAt.HasValue)
             {
                 string t = TimeSpan.FromSeconds(sceneAt.Value).ToString(sceneAt.Value >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
-                menu.Items.Add(Item($"この場面（{t}）から再生", () => PlayRequested?.Invoke(card, sceneAt.Value, false)));
+                menu.Items.Add(Item(L.F("この場面（{0}）から再生", t), () => PlayRequested?.Invoke(card, sceneAt.Value, false)));
             }
-            menu.Items.Add(Item("再生（Enter）", () => PlayRequested?.Invoke(card, 0, true)));
-            menu.Items.Add(Item("場所を開く（E）", () => vm.Main.RevealInExplorer(card)));
+            menu.Items.Add(Item(L.T("再生（Enter）"), () => PlayRequested?.Invoke(card, 0, true)));
+            menu.Items.Add(Item(L.T("場所を開く（E）"), () => vm.Main.RevealInExplorer(card)));
             menu.Items.Add(new Separator());
 
-            menu.Items.Add(Item("お気に入り（F）", () => _ = vm.ToggleFavoriteAsync(), targets.All(t => t.IsFavorite)));
-            menu.Items.Add(Item("あとで（L）", () => _ = vm.ToggleLaterAsync(), targets.All(t => t.Status == WatchStatus.PlanToWatch)));
+            menu.Items.Add(Item(L.T("お気に入り（F）"), () => _ = vm.ToggleFavoriteAsync(), targets.All(t => t.IsFavorite)));
+            menu.Items.Add(Item(L.T("あとで（L）"), () => _ = vm.ToggleLaterAsync(), targets.All(t => t.Status == WatchStatus.PlanToWatch)));
             menu.Items.Add(vm.Library == SearchLibrary.Trash
-                ? Item("いらないからもどす（Del）", () => _ = vm.TrashAsync())
-                : Item("いらない（Del）", () => _ = vm.TrashAsync(), targets.All(t => t.Status == WatchStatus.Trash)));
+                ? Item(L.T("いらないからもどす（Del）"), () => _ = vm.TrashAsync())
+                : Item(L.T("いらない（Del）"), () => _ = vm.TrashAsync(), targets.All(t => t.Status == WatchStatus.Trash)));
             menu.Items.Add(new Separator());
 
-            var tags = new MenuItem { Header = "タグ" };
-            foreach (var g in vm.Groups.Select(x => (Id: (long?)x.Id, x.Name)).Append((Id: (long?)null, Name: "グループなし")))
+            var tags = new MenuItem { Header = L.T("タグ") };
+            foreach (var g in vm.Groups.Select(x => (Id: (long?)x.Id, x.Name)).Append((Id: (long?)null, Name: L.T("グループなし"))))
             {
                 var inGroup = vm.AllTags.Where(l => l.GroupId == g.Id).ToList();
                 if (inGroup.Count == 0) continue;
@@ -131,10 +137,10 @@ namespace EnjoypcMovies.Views
                 tags.Items.Add(sub);
             }
             menu.Items.Add(tags);
-            menu.Items.Add(Item("新しいタグを付ける…（Ctrl+T）", () => vm.RequestFocusTagBox()));
+            menu.Items.Add(Item(L.T("新しいタグを付ける…（Ctrl+T）"), () => vm.RequestFocusTagBox()));
 
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("選択を解除（Esc）", () => vm.ClearSelection()));
+            menu.Items.Add(Item(L.T("選択を解除（Esc）"), () => vm.ClearSelection()));
             return menu;
         }
 
@@ -155,20 +161,20 @@ namespace EnjoypcMovies.Views
         {
             if (Vm is not { } vm || (sender as FrameworkElement)?.DataContext is not SmartFolderNode n) return;
             var menu = NewMenu();
-            menu.Items.Add(Item("開く", () => _ = vm.ShowSmartFolderAsync(n)));
-            menu.Items.Add(Item("名前を変える", () =>
+            menu.Items.Add(Item(L.T("開く"), () => _ = vm.ShowSmartFolderAsync(n)));
+            menu.Items.Add(Item(L.T("名前を変える"), () =>
             {
                 if (Owner is not { } owner) return;
-                string? name = PromptWindow.Ask(owner, "スマートフォルダーの新しい名前を入れてください。", n.Name);
+                string? name = PromptWindow.Ask(owner, L.T("スマートフォルダーの新しい名前を入れてください。"), n.Name);
                 if (!string.IsNullOrWhiteSpace(name) && name.Trim() != n.Name) _ = vm.RenameSmartFolderAsync(n, name.Trim());
             }));
-            menu.Items.Add(Item("上へ", () => _ = vm.MoveSmartFolderAsync(n, -1)));
-            menu.Items.Add(Item("下へ", () => _ = vm.MoveSmartFolderAsync(n, 1)));
+            menu.Items.Add(Item(L.T("上へ"), () => _ = vm.MoveSmartFolderAsync(n, -1)));
+            menu.Items.Add(Item(L.T("下へ"), () => _ = vm.MoveSmartFolderAsync(n, 1)));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("消す（動画は消えません）", () =>
+            menu.Items.Add(Item(L.T("消す（動画は消えません）"), () =>
             {
                 if (Owner is not { } owner) return;
-                var r = MessageBox.Show(owner, $"スマートフォルダー「{n.Name}」を消します。\n保存した検索の言葉がなくなるだけで、動画は消えません。", "スマートフォルダーを消す",
+                var r = MessageBox.Show(owner, L.F("スマートフォルダー「{0}」を消します。\n保存した検索の言葉がなくなるだけで、動画は消えません。", n.Name), L.T("スマートフォルダーを消す"),
                     MessageBoxButton.OKCancel, MessageBoxImage.Question);
                 if (r == MessageBoxResult.OK) _ = vm.DeleteSmartFolderAsync(n);
             }));
@@ -193,10 +199,10 @@ namespace EnjoypcMovies.Views
             if (Vm is not { } vm || (sender as FrameworkElement)?.DataContext is not TagNode t) return;
             var label = t.Label;
             var menu = NewMenu();
-            menu.Items.Add(Item("このタグだけで探す", () => vm.ApplyTagToSearch(label, TagSearchMode.Replace)));
-            menu.Items.Add(Item("いまの検索に足す（AND）", () => vm.ApplyTagToSearch(label, TagSearchMode.And)));
-            menu.Items.Add(Item("OR で足す", () => vm.ApplyTagToSearch(label, TagSearchMode.Or)));
-            menu.Items.Add(Item("除く", () => vm.ApplyTagToSearch(label, TagSearchMode.Not)));
+            menu.Items.Add(Item(L.T("このタグだけで探す"), () => vm.ApplyTagToSearch(label, TagSearchMode.Replace)));
+            menu.Items.Add(Item(L.T("いまの検索に足す（AND）"), () => vm.ApplyTagToSearch(label, TagSearchMode.And)));
+            menu.Items.Add(Item(L.T("OR で足す"), () => vm.ApplyTagToSearch(label, TagSearchMode.Or)));
+            menu.Items.Add(Item(L.T("除く"), () => vm.ApplyTagToSearch(label, TagSearchMode.Not)));
             menu.PlacementTarget = (UIElement)sender;
             menu.IsOpen = true;
             e.Handled = true;
@@ -212,10 +218,10 @@ namespace EnjoypcMovies.Views
         private void SaveSmart_Click(object sender, RoutedEventArgs e)
         {
             if (Vm is not { } vm || Owner is not { } owner) return;
-            if (!vm.CanSaveSmartFolder) { vm.Main.StatusBarText = "先に、探す言葉を入れてください。"; return; }
+            if (!vm.CanSaveSmartFolder) { vm.Main.StatusBarText = L.T("先に、探す言葉を入れてください。"); return; }
             string suggest = vm.SearchText.Trim();
             if (suggest.Length > 30) suggest = suggest[..30];
-            string? name = PromptWindow.Ask(owner, "スマートフォルダーの名前を入れてください。\n今の検索の言葉を、この名前でしまいます。", suggest);
+            string? name = PromptWindow.Ask(owner, L.T("スマートフォルダーの名前を入れてください。\n今の検索の言葉を、この名前でしまいます。"), suggest);
             if (!string.IsNullOrWhiteSpace(name)) _ = vm.SaveSmartFolderAsync(name.Trim());
         }
 
@@ -225,6 +231,79 @@ namespace EnjoypcMovies.Views
         {
             if (e.Key == Key.Enter) { Vm?.ReloadListAsync(); LeaveTextBox(); e.Handled = true; }
             else if (e.Key == Key.Escape) { LeaveTextBox(); e.Handled = true; }
+        }
+
+        // ===== 検索欄の下のタグ（よく使う・すべてのタグ） =====
+
+        private bool _returnFocusToTagButton;
+
+        /// <summary>
+        /// タグのボタン・チェックボックスの印が変わった。押した（マウス・Space・読み上げソフトの切り替え）ときだけ検索欄を変える。
+        /// 検索欄から印を合わせただけ（印と IsSelected が同じ）のときは何もしない。
+        /// </summary>
+        private void PickTag_Changed(object sender, RoutedEventArgs e)
+        {
+            if (Vm is not { } vm || sender is not ToggleButton { DataContext: PickTag t } b) return;
+            if ((b.IsChecked == true) == t.IsSelected) return;
+            vm.TogglePickTag(t);
+        }
+
+        private void ClearPickedTags_Click(object sender, RoutedEventArgs e) => Vm?.ClearPickedTags();
+
+        private void TagPopup_Opened(object? sender, EventArgs e)
+        {
+            // 開いているあいだはボタンを押せなくする（外を押して閉じたとき、同じ押しでまた開かないように）。
+            AllTagsButton.IsHitTestVisible = false;
+            _returnFocusToTagButton = false;
+            if (Vm is { } vm) vm.TagFilterText = "";
+            Dispatcher.BeginInvoke(new Action(() => { TagFilterBox.Focus(); Keyboard.Focus(TagFilterBox); }),
+                System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void TagPopup_Closed(object? sender, EventArgs e)
+        {
+            AllTagsButton.IsHitTestVisible = true;
+            if (_returnFocusToTagButton) { AllTagsButton.Focus(); Keyboard.Focus(AllTagsButton); }
+        }
+
+        private void CloseTagPopup(bool returnFocus)
+        {
+            _returnFocusToTagButton = returnFocus;
+            AllTagsButton.IsChecked = false;
+        }
+
+        /// <summary>一覧の中のキー：Esc で閉じて、「すべてのタグ」のボタンへもどる。</summary>
+        private void TagPopup_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape) { CloseTagPopup(returnFocus: true); e.Handled = true; return; }
+            // Space・Enter：ここで押したことにする。WPF のボタンは Space でマウスをつかんで離すため、そのままだと一覧が閉じてしまう。
+            if (e.Key is Key.Space or Key.Enter && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                if (Keyboard.FocusedElement is CheckBox check) { check.IsChecked = check.IsChecked != true; e.Handled = true; return; }
+                if (Keyboard.FocusedElement is Button btn && btn.IsEnabled) { btn.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, btn)); e.Handled = true; return; }
+            }
+            // ↑↓：一覧の中で前・次のタグへ（そのままだと一覧の外へ出て、一覧が閉じてしまうため）。
+            if (e.Key is Key.Up or Key.Down && Keyboard.FocusedElement is CheckBox box)
+            {
+                box.MoveFocus(new TraversalRequest(e.Key == Key.Down ? FocusNavigationDirection.Next : FocusNavigationDirection.Previous));
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>絞り込みの欄：↓ で一覧の最初のタグへ。Enter で最初に合うタグを選ぶ・外す。</summary>
+        private void TagFilterBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Down)
+            {
+                TagFilterBox.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter && Vm is { } vm && !string.IsNullOrWhiteSpace(vm.TagFilterText))
+            {
+                var first = vm.PickerGroups.SelectMany(g => g.Tags).FirstOrDefault(t => t.IsVisible);
+                if (first != null) vm.TogglePickTag(first);
+                e.Handled = true;
+            }
         }
 
         // ===== 右の「詳しく」 =====
@@ -276,6 +355,7 @@ namespace EnjoypcMovies.Views
         public bool HandleKey(KeyEventArgs e)
         {
             if (Vm is not { } vm) return false;
+            if (TagPopup.IsOpen) return false;   // 「すべてのタグ」の一覧を開いているあいだは、一覧の中のキー（Space・Tab・矢印・Esc）を使う
             var mods = Keyboard.Modifiers;
             Key key = e.Key == Key.System ? e.SystemKey : e.Key;
             bool typing = Keyboard.FocusedElement is TextBox or ComboBox or ComboBoxItem;

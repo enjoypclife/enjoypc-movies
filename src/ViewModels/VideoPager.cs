@@ -100,7 +100,7 @@ namespace EnjoypcMovies.ViewModels
             catch (Exception ex)
             {
                 AppLog.Write($"一覧を読めませんでした: {ex}");
-                if (generation == _generation) Error?.Invoke($"一覧を読めませんでした: {ex.Message}");
+                if (generation == _generation) Error?.Invoke(L.F("一覧を読めませんでした: {0}", ex.Message));
             }
             finally
             {
@@ -150,7 +150,7 @@ namespace EnjoypcMovies.ViewModels
             catch (Exception ex)
             {
                 AppLog.Write($"一覧の続きを読めませんでした: {ex}");
-                if (generation == _generation) Error?.Invoke($"一覧の続きを読めませんでした: {ex.Message}");
+                if (generation == _generation) Error?.Invoke(L.F("一覧の続きを読めませんでした: {0}", ex.Message));
             }
         }
 

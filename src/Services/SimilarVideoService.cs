@@ -137,7 +137,7 @@ namespace EnjoypcMovies.Services
 
         private async Task<List<SimilarGroup>> FindCoreAsync(IProgress<Progress>? progress, CancellationToken ct)
         {
-            progress?.Report(new Progress("動画の一覧を読んでいます…", 0));
+            progress?.Report(new Progress(L.T("動画の一覧を読んでいます…"), 0));
             var rows = new List<Row>();
             await using var conn = new SqliteConnection(_connectionString);
             await conn.OpenAsync(ct).ConfigureAwait(false);
@@ -207,7 +207,7 @@ namespace EnjoypcMovies.Services
                         hashes[i] = h;
                         if (h != 0) fresh.Add((row, h));
                         int d = Interlocked.Increment(ref done);
-                        if ((d & 31) == 0) progress?.Report(new Progress($"場面を調べています（{d:N0} / {todo.Count:N0}）", 0.7 * d / todo.Count));
+                        if ((d & 31) == 0) progress?.Report(new Progress(L.F("場面を調べています（{0:N0} / {1:N0}）", d, todo.Count), 0.7 * d / todo.Count));
                         return ValueTask.CompletedTask;
                     }).ConfigureAwait(false);
                 }
@@ -218,7 +218,7 @@ namespace EnjoypcMovies.Services
                 if (!fresh.IsEmpty) await SaveHashesAsync(conn, fresh).ConfigureAwait(false);
             }
 
-            progress?.Report(new Progress("似た動画を比べています…", 0.7));
+            progress?.Report(new Progress(L.T("似た動画を比べています…"), 0.7));
             var entries = new List<SimilarEntry>(rows.Count);
             var seen = new HashSet<long>();
             for (int i = 0; i < rows.Count; i++)
@@ -228,9 +228,9 @@ namespace EnjoypcMovies.Services
                 entries.Add(new SimilarEntry(info.Id, info.FileName, info.DurationSec, info.Width, info.Height, info.FileSize, hashes[i]));
             }
             var cmp = new System.Progress<(int Done, int Total)>(p =>
-                progress?.Report(new Progress($"似た動画を比べています（{p.Done:N0} / {p.Total:N0}）", 0.7 + 0.3 * (p.Total == 0 ? 1 : (double)p.Done / p.Total))));
+                progress?.Report(new Progress(L.F("似た動画を比べています（{0:N0} / {1:N0}）", p.Done, p.Total), 0.7 + 0.3 * (p.Total == 0 ? 1 : (double)p.Done / p.Total))));
             var groups = SimilarGrouping.Group(entries, SimilarGrouping.MaxDistance, cmp, ct);
-            progress?.Report(new Progress("できました", 1));
+            progress?.Report(new Progress(L.T("できました"), 1));
             return groups;
         }
 

@@ -28,6 +28,7 @@ namespace EnjoypcMovies.Views
         private string? _currentFilePath;
         private (string Path, double StartSec, bool CountAsNew)? _pending;
         private bool _isDraggingSeek;
+        private DateTime _seekHoldUntil = DateTime.MinValue;
         private DateTime _lastProgressReportUtc = DateTime.MinValue;
 
         // 高画質化の状態
@@ -73,7 +74,7 @@ namespace EnjoypcMovies.Views
         /// <summary>前後の動画がなかったことを、窓の題名でそっと知らせる。</summary>
         public void ShowNotice(string message)
         {
-            Title = $"ENJOYPC MOVIES 再生 - {Path.GetFileName(_currentFilePath)}（{message}）";
+            Title = L.F("ENJOYPC MOVIES 再生 - {0}（{1}）", Path.GetFileName(_currentFilePath), message);
         }
 
         public string? CurrentFilePath => _currentFilePath;
@@ -81,6 +82,10 @@ namespace EnjoypcMovies.Views
         public PlayerWindow(AppSettings settings)
         {
             InitializeComponent();
+            // IsMoveToPointEnabled の Slider は、トラックのクリックを自分で「処理済み」にする。
+            // 処理済みでも受け取る形で付けないと、押した／離したが届かないことがある。
+            SeekSlider.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(SeekSlider_MouseDown), true);
+            SeekSlider.AddHandler(UIElement.PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(SeekSlider_MouseUp), true);
             DarkTitleBar.Attach(this);
             _settings = settings;
             RestorePlacement();
@@ -219,7 +224,7 @@ namespace EnjoypcMovies.Views
             catch (Exception ex)
             {
                 _engine = null;
-                MessageBox.Show(this, $"再生の準備ができませんでした。\n{ex.Message}\n\nlibs フォルダーに libmpv-2.dll があるか確かめてください。",
+                MessageBox.Show(this, L.F("再生の準備ができませんでした。\n{0}\n\nlibs フォルダーに libmpv-2.dll があるか確かめてください。", ex.Message),
                     "ENJOYPC MOVIES", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
@@ -261,7 +266,7 @@ namespace EnjoypcMovies.Views
             SpeedCombo.SelectedIndex = 1;
             engine.SetSpeed(1.0);
 
-            var mode = _settings.DefaultUpscaleMode;
+            var mode = _settings.StartUpscaleMode;
             string startNotice = "";
             if (_crashFallbackPending)
             {
@@ -269,7 +274,7 @@ namespace EnjoypcMovies.Views
                 if (MpvPlayerEngine.IsShaderMode(mode))
                 {
                     mode = UpscaleMode.Sharpness;
-                    startNotice = "前回は高画質化の途中で止まったので「標準」で始めました。";
+                    startNotice = L.T("前回は高画質化の途中で止まったので「標準」で始めました。");
                     AppLog.Write("[upscale] 前回は途中で終わっていたので「標準」で始めました");
                 }
             }
@@ -301,7 +306,7 @@ namespace EnjoypcMovies.Views
             _pending = null;
             _watchStartUtc = DateTime.MinValue;
             _dropSamples.Clear();
-            Title = "ENJOYPC MOVIES 再生";
+            Title = L.T("ENJOYPC MOVIES 再生");
             FullscreenTitleText.Text = "";
             CurrentTimeText.Text = "0:00";
             TotalTimeText.Text = "0:00";
@@ -318,7 +323,7 @@ namespace EnjoypcMovies.Views
         /// <summary>続きから始めたことを知らせ、数秒だけ「最初から」のボタンを出す。</summary>
         public void OfferRestartFromBeginning(double resumedAtSec)
         {
-            RestartButton.ToolTip = $"前回の続き（{FormatTime(resumedAtSec, resumedAtSec)}）から再生しています。押すと最初から再生します（Home）";
+            RestartButton.ToolTip = L.F("前回の続き（{0}）から再生しています。押すと最初から再生します（Home）", FormatTime(resumedAtSec, resumedAtSec));
             RestartButton.Visibility = Visibility.Visible;
             if (_isFullscreen) ShowBar();
             _restartTimer ??= CreateRestartTimer();
@@ -359,7 +364,7 @@ namespace EnjoypcMovies.Views
 
             if (!File.Exists(filePath))
             {
-                MessageBox.Show(this, $"動画のファイルが見つかりません。\n{filePath}\n\n設定の「メンテナンス」のリンク修復を試してください。",
+                MessageBox.Show(this, L.F("動画のファイルが見つかりません。\n{0}\n\n設定の「点検と整理」のリンク修復を試してください。", filePath),
                     "ENJOYPC MOVIES", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -369,7 +374,7 @@ namespace EnjoypcMovies.Views
             HideFailure();
             HideRestartOffer();
             _currentFilePath = filePath;
-            Title = $"ENJOYPC MOVIES 再生 - {Path.GetFileName(filePath)}";
+            Title = L.F("ENJOYPC MOVIES 再生 - {0}", Path.GetFileName(filePath));
             FullscreenTitleText.Text = Path.GetFileName(filePath);
             PerfLog.Play("LoadFile 前");
             _engine.LoadFile(filePath, Math.Max(0, startSec));
@@ -391,7 +396,7 @@ namespace EnjoypcMovies.Views
                 SampleDrops();
                 if (_testHooks) TestHookTick();
             }
-            if (_isDraggingSeek) return;
+            if (_isDraggingSeek || DateTime.UtcNow < _seekHoldUntil) return;
 
             double duration = _engine.GetDuration();
             double pos = _engine.GetTimePos();
@@ -438,7 +443,9 @@ namespace EnjoypcMovies.Views
         {
             if (_engine == null || _suppressUpscaleEvent) return;
             int i = UpscaleCombo.SelectedIndex;
-            SetUpscaleMode(i >= 0 && i < ModeByIndex.Length ? ModeByIndex[i] : UpscaleMode.Off, "");
+            var chosen = i >= 0 && i < ModeByIndex.Length ? ModeByIndex[i] : UpscaleMode.Off;
+            _settings.LastUpscaleMode = chosen;   // ユーザーが自分で選んだものだけ覚える
+            SetUpscaleMode(chosen, "");
         }
 
         /// <summary>段を選び、うまくいかなければ「標準」にして理由を出す。</summary>
@@ -449,7 +456,7 @@ namespace EnjoypcMovies.Views
             _mode = r.Applied;
             _modeNotice = notice;
             if (!r.Success)
-                _modeNotice = $"「{ModeName(mode)}」は使えませんでした（{r.Reason}）。「標準」にしました。";
+                _modeNotice = L.F("「{0}」は使えませんでした（{1}）。「標準」にしました。", ModeName(mode), r.Reason);
             SelectComboSilently(_mode);
             StartDropWatch();
             RefreshUpscaleStatus();
@@ -464,10 +471,10 @@ namespace EnjoypcMovies.Views
 
         private static string ModeName(UpscaleMode m) => m switch
         {
-            UpscaleMode.Off => "オフ",
-            UpscaleMode.Sharpness => "標準",
-            UpscaleMode.RealLife4K => "実写をくっきり",
-            UpscaleMode.Anime4K => "アニメをくっきり",
+            UpscaleMode.Off => L.T("オフ"),
+            UpscaleMode.Sharpness => L.T("標準"),
+            UpscaleMode.RealLife4K => L.T("実写をくっきり"),
+            UpscaleMode.Anime4K => L.T("アニメをくっきり"),
             _ => ""
         };
 
@@ -488,7 +495,7 @@ namespace EnjoypcMovies.Views
         private void RefreshUpscaleStatus()
         {
             if (_engine == null) return;
-            string text = $"高画質化: {ModeName(_mode)}";
+            string text = L.F("高画質化: {0}", ModeName(_mode));
             if (_mode != UpscaleMode.Off)
             {
                 var info = _engine.GetScaleInfo();
@@ -501,26 +508,26 @@ namespace EnjoypcMovies.Views
                     if (!up)
                     {
                         text += shaderMode
-                            ? "（いまは効いていません：映す大きさが動画より大きくないため、シェーダーは止めています）"
-                            : "（いまは効いていません：映す大きさが動画より大きくないため）";
+                            ? L.T("（いまは効いていません：映す大きさが動画より大きくないため、シェーダーは止めています）")
+                            : L.T("（いまは効いていません：映す大きさが動画より大きくないため）");
                     }
                     else if (!shaderMode)
                     {
-                        text += $"（効いています：{si.VideoW}×{si.VideoH} → {si.ShownW}×{si.ShownH}）";
+                        text += L.F("（効いています：{0}×{1} → {2}×{3}）", si.VideoW, si.VideoH, si.ShownW, si.ShownH);
                     }
                     else
                     {
                         // 描画の段の一覧にシェーダーの名前があるかで、本当に動いているかを確かめる。
                         bool? running = _engine.ShadersRunning(_mode);
                         if (running == true)
-                            text += $"（効いています：{si.VideoW}×{si.VideoH} → {si.ShownW}×{si.ShownH}）";
+                            text += L.F("（効いています：{0}×{1} → {2}×{3}）", si.VideoW, si.VideoH, si.ShownW, si.ShownH);
                         else if (running == false && (DateTime.UtcNow - _engine.ShaderChangedUtc).TotalSeconds > 8 && !_engine.IsPaused)
                         {
                             OnShaderProblem("シェーダーが描画の段に出ていません");
                             return;
                         }
                         else
-                            text += "（準備しています）";
+                            text += L.T("（準備しています）");
                     }
                 }
             }
@@ -591,7 +598,7 @@ namespace EnjoypcMovies.Views
             if (_engine == null || !MpvPlayerEngine.IsShaderMode(_mode)) return;
             var failed = _mode;
             AppLog.Write($"[upscale] シェーダーの失敗らしいログで {failed} をやめます: {text}");
-            SetUpscaleMode(UpscaleMode.Sharpness, $"「{ModeName(failed)}」はこの PC では使えませんでした。「標準」にしました。");
+            SetUpscaleMode(UpscaleMode.Sharpness, L.F("「{0}」はこの PC では使えませんでした。「標準」にしました。", ModeName(failed)));
         }
 
         // ===== 再生できなかったときの知らせ =====
@@ -603,12 +610,13 @@ namespace EnjoypcMovies.Views
         {
             if (_currentFilePath == null) return;
             _failShown = true;
+            _partialNoticeTimer?.Stop();
             PartialNotice.Visibility = Visibility.Collapsed;
-            FailTitle.Text = "この動画は再生できませんでした";
+            FailTitle.Text = L.T("この動画は再生できませんでした");
             FailFile.Text = Path.GetFileName(_currentFilePath);
             FailDetail.Inlines.Clear();
-            FailDetail.Inlines.Add(new System.Windows.Documents.Run((codec != null ? $"形式：{codec}　" : "") + $"理由：{JapaneseReason(why)}"));
-            FailDetail.Inlines.Add(new System.Windows.Documents.Run($"　（{why}）") { FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80)) });
+            FailDetail.Inlines.Add(new System.Windows.Documents.Run((codec != null ? L.F("形式：{0}　", codec) : "") + L.F("理由：{0}", JapaneseReason(why))));
+            FailDetail.Inlines.Add(new System.Windows.Documents.Run(L.F("　（{0}）", why)) { FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80)) });
             CurrentTimeText.Text = "0:00";
             TotalTimeText.Text = "--:--";
             SeekSlider.Value = 0;
@@ -623,31 +631,53 @@ namespace EnjoypcMovies.Views
         private static string JapaneseReason(string why)
         {
             string w = why.Trim().ToLowerInvariant();
-            if (w.Contains("unrecognized file format")) return "ファイルの形式を読み取れませんでした";
-            if (w.Contains("loading failed")) return "ファイルの読み込みに失敗しました";
-            if (w.Contains("no audio or video data played")) return "映像も音声も再生できませんでした";
-            if (w.Contains("nothing to play")) return "再生できるものが見つかりませんでした";
-            if (w.Contains("unsupported format") || w.Contains("not supported")) return "対応していない形式です";
-            if (w.Contains("permission") || w.Contains("access")) return "ファイルを開く許可がありません";
-            if (w.Contains("no such file") || w.Contains("not found")) return "ファイルが見つかりません";
-            return "再生を始められませんでした";
+            if (w.Contains("unrecognized file format")) return L.T("ファイルの形式を読み取れませんでした");
+            if (w.Contains("loading failed")) return L.T("ファイルの読み込みに失敗しました");
+            if (w.Contains("no audio or video data played")) return L.T("映像も音声も再生できませんでした");
+            if (w.Contains("nothing to play")) return L.T("再生できるものが見つかりませんでした");
+            if (w.Contains("unsupported format") || w.Contains("not supported")) return L.T("対応していない形式です");
+            if (w.Contains("permission") || w.Contains("access")) return L.T("ファイルを開く許可がありません");
+            if (w.Contains("no such file") || w.Contains("not found")) return L.T("ファイルが見つかりません");
+            return L.T("再生を始められませんでした");
         }
 
         /// <summary>映像だけ、または音声だけが出ない。続きは再生しているので、帯の中に一言出す。</summary>
         private void ShowPartialFailure(bool video, string? codec)
         {
             if (_failShown) return;
-            string what = video ? "映像" : "音声";
-            PartialNoticeText.Text = $"この動画の{what}は再生できません" + (codec != null ? $"（形式：{codec}）" : "") +
-                "。ファイルが壊れている・コピーの保護（DRM）・対応していない形式のどれかかもしれません。";
+            string what = video ? L.T("映像") : L.T("音声");
+            PartialNoticeText.Text = L.F("この動画の{0}は再生できません", what) + (codec != null ? L.F("（形式：{0}）", codec) : "") + L.T("。ファイルが壊れている・コピーの保護（DRM）・対応していない形式のどれかかもしれません。");
             PartialNotice.Visibility = Visibility.Visible;
             _barVisible = true;
+            if (_isFullscreen) UpdateOverlayLayout();
+            // 再生は続いているので、読める時間だけ出して消す（ずっと帯が太いままにしない）
+            _partialNoticeTimer ??= CreatePartialNoticeTimer();
+            _partialNoticeTimer.Stop();
+            _partialNoticeTimer.Start();
+        }
+
+        private const double PartialNoticeSeconds = 10;
+        private DispatcherTimer? _partialNoticeTimer;
+
+        private DispatcherTimer CreatePartialNoticeTimer()
+        {
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(PartialNoticeSeconds) };
+            t.Tick += (_, _) => HidePartialNotice();
+            return t;
+        }
+
+        private void HidePartialNotice()
+        {
+            _partialNoticeTimer?.Stop();
+            if (PartialNotice.Visibility == Visibility.Collapsed) return;
+            PartialNotice.Visibility = Visibility.Collapsed;
             if (_isFullscreen) UpdateOverlayLayout();
         }
 
         private void HideFailure()
         {
             _failShown = false;
+            _partialNoticeTimer?.Stop();
             PartialNotice.Visibility = Visibility.Collapsed;
             FailPanel.Visibility = Visibility.Collapsed;
             VideoHost.Visibility = Visibility.Visible;
@@ -672,7 +702,7 @@ namespace EnjoypcMovies.Views
         private void OnVoFallback()
         {
             if (_engine == null || _currentFilePath == null) return;
-            _modeNotice = "描画のしかたを切り替えました。";
+            _modeNotice = L.T("描画のしかたを切り替えました。");
             double pos = _engine.GetTimePos();
             _engine.LoadFile(_currentFilePath, pos);
             SetUpscaleMode(_mode, _modeNotice);
@@ -713,7 +743,7 @@ namespace EnjoypcMovies.Views
             var heavy = _mode;
             var lower = heavy == UpscaleMode.Sharpness ? UpscaleMode.Off : UpscaleMode.Sharpness;
             AppLog.Write($"[upscale] 重いので {heavy} → {lower}（{DropWindowSeconds} 秒でコマ落ち {inWindow}）");
-            SetUpscaleMode(lower, $"重いので「{ModeName(lower)}」に戻しました。");
+            SetUpscaleMode(lower, L.F("重いので「{0}」に戻しました。", ModeName(lower)));
         }
 
         private void SpeedCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -744,7 +774,7 @@ namespace EnjoypcMovies.Views
             _muted = muted;
             _engine?.SetMuted(muted);
             MutePath.Data = (Geometry)FindResource(muted ? "IconMuted" : "IconSpeaker");
-            MuteButton.ToolTip = muted ? "音を戻す（M）" : "音を消す（M）";
+            MuteButton.ToolTip = muted ? L.T("音を戻す（M）") : L.T("音を消す（M）");
         }
 
         private void ChangeVolume(int delta)
@@ -762,7 +792,7 @@ namespace EnjoypcMovies.Views
             PlayPausePath.Data = (Geometry)FindResource(paused ? "IconPlay" : "IconPause");
             // 再生の三角は重さの中心が底辺から幅の 1/3 にあるため、幅の約 1/6（15 の幅で 2.5）だけ右へずらして丸のまん中に見せる
             PlayShift.X = paused ? 2.5 : 0;
-            PlayPauseButton.ToolTip = paused ? "再生（Space）" : "一時停止（Space）";
+            PlayPauseButton.ToolTip = paused ? L.T("再生（Space）") : L.T("一時停止（Space）");
         }
 
         private void Combo_DropDownClosed(object? sender, EventArgs e) => Keyboard.ClearFocus();
@@ -771,7 +801,9 @@ namespace EnjoypcMovies.Views
 
         private void SeekSlider_MouseUp(object sender, MouseButtonEventArgs e)
         {
+            if (!_isDraggingSeek) return;
             _isDraggingSeek = false;
+            _seekHoldUntil = DateTime.UtcNow.AddMilliseconds(700);   // mpv が移動し終えるまで、位置の表示を戻さない
             _engine?.SeekAbsolute(SeekSlider.Value);
         }
 
@@ -883,7 +915,7 @@ namespace EnjoypcMovies.Views
                 _lastMouseMoveUtc = DateTime.UtcNow;
                 _lastMousePos = System.Windows.Forms.Control.MousePosition;
                 FullscreenPath.Data = (Geometry)FindResource("IconExitFullscreen");
-                FullscreenButton.ToolTip = "全画面をやめる（F / Esc）";
+                FullscreenButton.ToolTip = L.T("全画面をやめる（F / Esc）");
                 _engine?.SetCursorAutohide((int)(BarIdleSeconds * 1000));
                 UpdateOverlayLayout();
                 ApplyOverlay();
@@ -915,7 +947,7 @@ namespace EnjoypcMovies.Views
                 if (_wasMaximized) { if (IsVisible) WindowState = WindowState.Maximized; else _maximizeOnShow = true; }
 
                 FullscreenPath.Data = (Geometry)FindResource("IconFullscreen");
-                FullscreenButton.ToolTip = "全画面（F）";
+                FullscreenButton.ToolTip = L.T("全画面（F）");
                 _engine?.SetCursorAutohide(0);
             }
         }

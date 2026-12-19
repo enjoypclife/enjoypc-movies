@@ -69,7 +69,7 @@ namespace EnjoypcMovies.Services
             if (!validation.IsValid)
             {
                 TryDeleteDatabaseFiles(path);
-                throw new InvalidDataException($"作成したバックアップの検証に失敗しました: {validation.Message}");
+                throw new InvalidDataException(L.F("作成したバックアップの検証に失敗しました: {0}", validation.Message));
             }
             return path;
         }
@@ -80,7 +80,7 @@ namespace EnjoypcMovies.Services
         public async Task<(bool IsValid, string Message)> ValidateBackupAsync(string backupPath, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(backupPath) || !File.Exists(backupPath))
-                return (false, "バックアップファイルが見つかりません。");
+                return (false, L.T("バックアップファイルが見つかりません。"));
             return await ValidateDatabaseFileAsync(Path.GetFullPath(backupPath), cancellationToken).ConfigureAwait(false);
         }
 
@@ -88,11 +88,11 @@ namespace EnjoypcMovies.Services
         {
             string sourcePath = Path.GetFullPath(backupPath);
             if (string.Equals(sourcePath, _dbPath, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("現在使用中のデータベース自体は復元元に指定できません。");
+                throw new InvalidOperationException(L.T("現在使用中のデータベース自体は復元元に指定できません。"));
 
             var validation = await ValidateDatabaseFileAsync(sourcePath, cancellationToken).ConfigureAwait(false);
             if (!validation.IsValid)
-                throw new InvalidDataException($"復元元の検証に失敗しました。復元は実行しません。\n{validation.Message}");
+                throw new InvalidDataException(L.F("復元元の検証に失敗しました。復元は実行しません。\n{0}", validation.Message));
 
             Directory.CreateDirectory(_backupDirectory);
             string safetyBackup = Path.Combine(_backupDirectory, $"pre-restore-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.db");
@@ -101,7 +101,7 @@ namespace EnjoypcMovies.Services
             if (!safetyValidation.IsValid)
             {
                 TryDeleteDatabaseFiles(safetyBackup);
-                throw new InvalidDataException($"復元前バックアップを検証できなかったため、復元を中止しました。\n{safetyValidation.Message}");
+                throw new InvalidDataException(L.F("復元前バックアップを検証できなかったため、復元を中止しました。\n{0}", safetyValidation.Message));
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -143,7 +143,7 @@ namespace EnjoypcMovies.Services
                 await rollbackSource.OpenAsync(CancellationToken.None).ConfigureAwait(false);
                 await rollbackDestination.OpenAsync(CancellationToken.None).ConfigureAwait(false);
                 await Task.Run(() => rollbackSource.BackupDatabase(rollbackDestination), CancellationToken.None).ConfigureAwait(false);
-                throw new InvalidDataException($"復元後の整合性検査に失敗したため、復元前の状態へ戻しました。\n{safetyBackup}\n{restoredValidation.Message}");
+                throw new InvalidDataException(L.F("復元後の整合性検査に失敗したため、復元前の状態へ戻しました。\n{0}\n{1}", safetyBackup, restoredValidation.Message));
             }
 
             return safetyBackup;
@@ -170,7 +170,7 @@ namespace EnjoypcMovies.Services
         private static async Task<(bool IsValid, string Message)> ValidateDatabaseFileAsync(string path, CancellationToken cancellationToken)
         {
             if (!File.Exists(path) || new FileInfo(path).Length == 0)
-                return (false, "ファイルが存在しないか、サイズが0です。");
+                return (false, L.T("ファイルが存在しないか、サイズが0です。"));
 
             try
             {
@@ -198,7 +198,7 @@ namespace EnjoypcMovies.Services
                     foreignKeys.CommandText = "PRAGMA foreign_key_check;";
                     await using var reader = await foreignKeys.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                     if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                        return (false, $"外部キー違反を検出しました。table={reader.GetString(0)}, rowid={(reader.IsDBNull(1) ? "NULL" : reader.GetValue(1))}");
+                        return (false, L.F("外部キー違反を検出しました。table={0}, rowid={1}", reader.GetString(0), reader.IsDBNull(1) ? "NULL" : reader.GetValue(1)));
                 }
 
                 var requiredColumns = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -221,13 +221,13 @@ namespace EnjoypcMovies.Services
                             actualColumns.Add(reader.GetString(1));
                     }
                     if (actualColumns.Count == 0)
-                        return (false, $"必要なテーブルがありません: {table.Key}");
+                        return (false, L.F("必要なテーブルがありません: {0}", table.Key));
                     string[] missing = table.Value.Where(column => !actualColumns.Contains(column)).ToArray();
                     if (missing.Length > 0)
-                        return (false, $"テーブル {table.Key} に必要な列がありません: {string.Join(", ", missing)}");
+                        return (false, L.F("テーブル {0} に必要な列がありません: {1}", table.Key, string.Join(", ", missing)));
                 }
 
-                return (true, "SQLite integrity_check=ok、外部キー検査=ok、必須テーブル・列=確認済み。");
+                return (true, L.T("SQLite integrity_check=ok、外部キー検査=ok、必須テーブル・列=確認済み。"));
             }
             catch (Exception ex) when (ex is SqliteException || ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -313,11 +313,11 @@ namespace EnjoypcMovies.Services
                 }
             }
 
-            string details = $"データベース参照={entryCount}件 / 欠損={missing.Count}件 / 孤立ファイル={orphanFiles.Count}件 / 不正パス={unsafeEntries.Count}件。";
-            if (missing.Count > 0) details += "\n欠損例: " + string.Join(", ", missing.Take(10));
-            if (unsafeEntries.Count > 0) details += "\n不正パス例: " + string.Join(", ", unsafeEntries.Take(10));
-            if (orphanFiles.Count > 0) details += "\n孤立ファイル例: " + string.Join(", ", orphanFiles.Take(10));
-            details += "\nこの検査は読み取り専用です。ファイルの削除・データベース変更は行っていません。";
+            string details = L.F("データベース参照={0}件 / 欠損={1}件 / 孤立ファイル={2}件 / 不正パス={3}件。", entryCount, missing.Count, orphanFiles.Count, unsafeEntries.Count);
+            if (missing.Count > 0) details += L.T("\n欠損例: ") + string.Join(", ", missing.Take(10));
+            if (unsafeEntries.Count > 0) details += L.T("\n不正パス例: ") + string.Join(", ", unsafeEntries.Take(10));
+            if (orphanFiles.Count > 0) details += L.T("\n孤立ファイル例: ") + string.Join(", ", orphanFiles.Take(10));
+            details += L.T("\nこの検査は読み取り専用です。ファイルの削除・データベース変更は行っていません。");
             return (entryCount, missing.Count, orphanFiles.Count, unsafeEntries.Count, details);
         }
 
@@ -346,7 +346,7 @@ namespace EnjoypcMovies.Services
 
             if (brokenVideos.Count == 0) return (0, 0);
 
-            progress?.Report($"リンク切れ {brokenVideos.Count} 件を検出。再検索中...");
+            progress?.Report(L.F("見つからない動画が {0} 本あります。探し直しています…", brokenVideos.Count));
 
             var sizeIndex = new Dictionary<long, List<FileInfo>>();
             foreach (var folder in searchFolders.Where(Directory.Exists))
@@ -388,7 +388,7 @@ namespace EnjoypcMovies.Services
                         await upCmd.ExecuteNonQueryAsync();
 
                         repaired++;
-                        progress?.Report($"修復完了: {candidate.Name}");
+                        progress?.Report(L.F("修復完了: {0}", candidate.Name));
                         break;
                     }
                 }
@@ -406,7 +406,7 @@ namespace EnjoypcMovies.Services
         {
             // 元動画の物理削除は初期リリースでは提供しない。呼び出し側の誤設定も fail-closed にする。
             if (deletePhysicalFile)
-                throw new InvalidOperationException("安全性確認のため、元動画ファイルの一括削除は無効です。動画ファイルは保持されます。");
+                throw new InvalidOperationException(L.T("安全性確認のため、元動画ファイルの一括削除は無効です。動画ファイルは保持されます。"));
 
             string safeThumbRoot = Path.GetFullPath(thumbRootDir);
             var thumbnailPaths = new List<string>();

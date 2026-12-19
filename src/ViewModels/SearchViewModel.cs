@@ -60,6 +60,8 @@ namespace EnjoypcMovies.ViewModels
         private Dictionary<long, int> _perLabel = new();
         private Dictionary<long, int> _selLabelCounts = new();
         private readonly Dictionary<long, TagNode> _tagNodes = new();
+        private readonly Dictionary<long, PickTag> _pickTags = new();
+        private Dictionary<long, int> _tagUses = new();
         private readonly HashSet<long> _collapsedGroups = new();
         private bool _noGroupCollapsed;
         private bool _includesTrash;
@@ -75,6 +77,10 @@ namespace EnjoypcMovies.ViewModels
         public ObservableCollection<FolderNode> FolderNodes { get; } = new();
         public ObservableCollection<SmartFolderNode> SmartFolders { get; } = new();
         public ObservableCollection<DetailTagGroup> DetailGroups { get; } = new();
+        /// <summary>検索欄の下の「よく使う」のタグ（サーチで選んだ回数の多い順）。</summary>
+        public ObservableCollection<PickTag> FrequentTags { get; } = new();
+        /// <summary>「すべてのタグ」の一覧（グループごと）。</summary>
+        public ObservableCollection<PickTagGroup> PickerGroups { get; } = new();
 
         /// <summary>次へ進んだ・選びが動いたとき、その動画を見える所までスクロールしてほしい。</summary>
         public event Action<VideoCardViewModel>? RevealRequested;
@@ -95,6 +101,14 @@ namespace EnjoypcMovies.ViewModels
         public bool IsLibraryFavorite => Library == SearchLibrary.Favorite;
         public bool IsLibraryLater => Library == SearchLibrary.Later;
         public bool IsLibraryTrash => Library == SearchLibrary.Trash;
+
+        // ===== 検索欄の下のタグ（よく使う・すべてのタグ） =====
+        [ObservableProperty] private string _tagFilterText = "";
+        [ObservableProperty] private int _selectedTagCount;
+        [ObservableProperty] private bool _hasTagFilterMatches = true;
+        public bool HasTags => _labels.Count > 0;
+        public bool HasSelectedTags => SelectedTagCount > 0;
+        public string SelectedTagText => SelectedTagCount > 0 ? L.F("{0} つ選んでいます", SelectedTagCount) : L.T("まだ選んでいません");
 
         // ===== 一覧の見せ方 =====
         [ObservableProperty] private bool _isGridView;
@@ -156,6 +170,7 @@ namespace EnjoypcMovies.ViewModels
         partial void OnSearchTextChanged(string value)
         {
             UpdateUnreadable(value);
+            SyncPickedTags();
             OnPropertyChanged(nameof(CanSaveSmartFolder));
             if (_suppressSearchReload) return;
             if (SelectedSmartFolder != null && !string.Equals(SelectedSmartFolder.Query, value.Trim(), StringComparison.Ordinal))
@@ -184,7 +199,7 @@ namespace EnjoypcMovies.ViewModels
             var parsed = SearchQueryParser.Parse(text);
             UnreadableText = parsed.Unreadable.Count == 0
                 ? ""
-                : "この部分は言葉として探しました：" + string.Join("　", parsed.Unreadable.Distinct());
+                : L.T("この部分は言葉として探しました：") + string.Join(L.En ? " " : "　", parsed.Unreadable.Distinct());
         }
 
         // ===== 出す・隠す =====
@@ -243,15 +258,17 @@ namespace EnjoypcMovies.ViewModels
                 var labels = await Db.GetLabelsAsync();
                 var counts = await Db.GetSortCountsAsync();
                 var smart = await Db.GetSmartFoldersAsync();
-                _groups = groups; _labels = labels; _perLabel = counts.PerLabel;
+                var uses = await Db.GetTagSearchUsesAsync();
+                _groups = groups; _labels = labels; _perLabel = counts.PerLabel; _tagUses = uses;
                 BuildTagTree();
+                BuildPickTags();
                 BuildSmartFolders(smart);
                 BuildDetailGroups();
                 await BuildFoldersAsync();
             }
             catch (Exception ex)
             {
-                Main.StatusBarText = $"サーチの画面を読めませんでした: {ex.Message}";
+                Main.StatusBarText = L.F("サーチの画面を読めませんでした: {0}", ex.Message);
             }
         }
 
@@ -279,7 +296,7 @@ namespace EnjoypcMovies.ViewModels
                 Fill(node, g.Id);
                 if (node.Tags.Count > 0) GroupNodes.Add(node);
             }
-            var none = new TagGroupNode(null, "グループなし", TagGroupItem.NoGroupColor) { IsExpanded = !_noGroupCollapsed };
+            var none = new TagGroupNode(null, L.T("グループなし"), TagGroupItem.NoGroupColor) { IsExpanded = !_noGroupCollapsed };
             Fill(none, null);
             if (none.Tags.Count > 0) GroupNodes.Add(none);
         }
@@ -299,7 +316,7 @@ namespace EnjoypcMovies.ViewModels
             {
                 long n = 0;
                 try { n = await Db.CountVideosAsync(new DatabaseService.VideoQuery(FolderPath: folder)); } catch { /* 数えられなくても一覧は出す */ }
-                nodes.Add(new FolderNode(folder, n) { IsSelected = string.Equals(SelectedFolder, folder, StringComparison.OrdinalIgnoreCase) });
+                nodes.Add(new FolderNode(folder, n) { IsWatched = Main.IsWatched(folder), IsSelected = string.Equals(SelectedFolder, folder, StringComparison.OrdinalIgnoreCase) });
             }
             FolderNodes.Clear();
             foreach (var n in nodes) FolderNodes.Add(n);
@@ -315,7 +332,7 @@ namespace EnjoypcMovies.ViewModels
                 foreach (var l in _labels.Where(x => x.GroupId == g.Id)) dg.Tags.Add(new DetailTag(l));
                 if (dg.Tags.Count > 0) DetailGroups.Add(dg);
             }
-            var none = new DetailTagGroup("グループなし", TagGroupItem.NoGroupColor);
+            var none = new DetailTagGroup(L.T("グループなし"), TagGroupItem.NoGroupColor);
             foreach (var l in _labels.Where(x => x.GroupId == null)) none.Tags.Add(new DetailTag(l));
             if (none.Tags.Count > 0) DetailGroups.Add(none);
             UpdateDetailStates();
@@ -324,6 +341,105 @@ namespace EnjoypcMovies.ViewModels
         public IReadOnlyList<TagGroupItem> Groups => _groups;
         public IReadOnlyList<LabelItem> AllTags => _labels;
         private LabelItem? LabelById(long id) => _labels.FirstOrDefault(l => l.Id == id);
+
+        // ===== 検索欄の下のタグ（よく使う・すべてのタグ） =====
+
+        /// <summary>「よく使う」と「すべてのタグ」を作り直す。「よく使う」の並びは、ここでだけ変わる（押している最中に動かないように）。</summary>
+        private void BuildPickTags()
+        {
+            _pickTags.Clear();
+            foreach (var l in _labels) _pickTags[l.Id] = new PickTag(l, _perLabel.GetValueOrDefault(l.Id));
+
+            FrequentTags.Clear();
+            foreach (var l in TagPickRules.PickFrequent(_labels, _tagUses, _perLabel)) FrequentTags.Add(_pickTags[l.Id]);
+
+            PickerGroups.Clear();
+            foreach (var g in _groups)
+            {
+                var pg = new PickTagGroup(g.Name, g.ColorHex);
+                foreach (var l in _labels.Where(x => x.GroupId == g.Id)) pg.Tags.Add(_pickTags[l.Id]);
+                if (pg.Tags.Count > 0) PickerGroups.Add(pg);
+            }
+            var none = new PickTagGroup(L.T("グループなし"), TagGroupItem.NoGroupColor);
+            foreach (var l in _labels.Where(x => x.GroupId == null)) none.Tags.Add(_pickTags[l.Id]);
+            if (none.Tags.Count > 0) PickerGroups.Add(none);
+
+            OnPropertyChanged(nameof(HasTags));
+            ApplyTagFilter();
+            SyncPickedTags();
+        }
+
+        /// <summary>検索欄の文字から、どのタグを選んでいるかを決め直す。OR でつないだタグだけの形でないときは、印を全部外す。</summary>
+        private void SyncPickedTags()
+        {
+            var names = TagPickRules.ReadOrTags(SearchText) ?? Array.Empty<string>();
+            int n = 0;
+            foreach (var t in _pickTags.Values)
+            {
+                t.IsSelected = names.Any(x => TagPickRules.SameName(x, t.Name));
+                if (t.IsSelected) n++;
+            }
+            SelectedTagCount = n;
+        }
+
+        partial void OnSelectedTagCountChanged(int value)
+        {
+            OnPropertyChanged(nameof(HasSelectedTags));
+            OnPropertyChanged(nameof(SelectedTagText));
+        }
+
+        partial void OnTagFilterTextChanged(string value) => ApplyTagFilter();
+
+        private void ApplyTagFilter()
+        {
+            bool any = false;
+            foreach (var g in PickerGroups)
+            {
+                bool groupAny = false;
+                foreach (var t in g.Tags)
+                {
+                    t.IsVisible = TagPickRules.MatchesFilter(t.Name, TagFilterText);
+                    groupAny |= t.IsVisible;
+                }
+                g.IsVisible = groupAny;
+                any |= groupAny;
+            }
+            HasTagFilterMatches = any || PickerGroups.Count == 0;
+        }
+
+        /// <summary>
+        /// 検索欄の下のタグを押した：選んでいなければ足し、選んでいれば外す。いくつも選ぶと「どれか 1 つでも付いた動画」（#a OR #b）。
+        /// 検索欄がタグだけの形でないとき（言葉などが入っているとき）は、このタグだけの検索に置きかえる。
+        /// </summary>
+        public void TogglePickTag(PickTag tag)
+        {
+            bool wasEmpty = SelectedTagCount == 0;
+            string text = TagPickRules.Toggle(SearchText, tag.Name, out bool added);
+            if (added) RecordTagUse(tag.Label.Id);
+            // 左のタグの一覧と同じく、タグで探し始めるときは「すべて」の中から探す。
+            if (wasEmpty && text.Length > 0 && Library != SearchLibrary.All) Library = SearchLibrary.All;
+            SearchText = text;
+        }
+
+        /// <summary>「選んだのを外す」：選んだタグを全部外す（検索欄を空にする）。</summary>
+        public void ClearPickedTags()
+        {
+            if (SelectedTagCount == 0) return;
+            SearchText = "";
+        }
+
+        /// <summary>サーチでタグを選んだ回数を 1 つ足す（「よく使う」の並びは、次に読み直したとき変わる）。</summary>
+        private void RecordTagUse(long labelId)
+        {
+            _tagUses[labelId] = _tagUses.GetValueOrDefault(labelId) + 1;
+            _ = RecordTagUseAsync(labelId);
+        }
+
+        private async Task RecordTagUseAsync(long labelId)
+        {
+            try { await Db.RecordTagSearchUseAsync(labelId); }
+            catch (Exception ex) { AppLog.Write($"タグを選んだ回数を記録できませんでした: {ex.Message}"); }
+        }
 
         // ===== 場所を選ぶ =====
 
@@ -383,6 +499,7 @@ namespace EnjoypcMovies.ViewModels
         public void ApplyTagToSearch(LabelItem label, TagSearchMode mode)
         {
             if (mode == TagSearchMode.Replace && Library != SearchLibrary.All) Library = SearchLibrary.All;
+            if (mode != TagSearchMode.Not) RecordTagUse(label.Id);
             SearchText = ComposeTagSearch(SearchText, label.Name, mode);
         }
 
@@ -425,17 +542,17 @@ namespace EnjoypcMovies.ViewModels
         private void UpdateListSummary()
         {
             int faded = Pager.Cards.Count(c => c.IsDone);
-            ListSummary = faded > 0 ? $"表示中 {Pager.Total:N0} 本（うすい {faded:N0} 本は、次に読み直すと消えます）" : $"表示中 {Pager.Total:N0} 本";
+            ListSummary = faded > 0 ? L.F("表示中 {0}（うすい {1}は、次に読み直すと消えます）", L.Videos(Pager.Total), L.Videos(faded)) : L.F("表示中 {0}", L.Videos(Pager.Total));
             IsEmptyList = Pager.Total == 0 && !Pager.IsLoading;
             OnPropertyChanged(nameof(EmptyMessage));
         }
 
         public string EmptyMessage => Library switch
         {
-            SearchLibrary.Later => "「あとで」にした動画はありません。",
-            SearchLibrary.Favorite => "お気に入りの動画はありません。",
-            SearchLibrary.Trash => "「いらない」にした動画はありません。",
-            _ => string.IsNullOrWhiteSpace(SearchText) ? "動画がありません。仕分けの画面で、動画のフォルダーを登録してください。" : "条件に合う動画はありません。"
+            SearchLibrary.Later => L.T("「あとで」にした動画はありません。"),
+            SearchLibrary.Favorite => L.T("お気に入りの動画はありません。"),
+            SearchLibrary.Trash => L.T("「いらない」にした動画はありません。"),
+            _ => string.IsNullOrWhiteSpace(SearchText) ? L.T("動画がありません。仕分けの画面で、動画のフォルダーを登録してください。") : L.T("条件に合う動画はありません。")
         };
 
         /// <summary>この場所の条件に、まだ合っているか。合わなくなった動画は「うすく」して、読み直すまで残す。</summary>
@@ -462,7 +579,7 @@ namespace EnjoypcMovies.ViewModels
                 Selection.AnchorId = Pager.Cards.FirstOrDefault()?.Id;
                 Selection.LeadId = Selection.AnchorId;
             }
-            catch (Exception ex) { Main.StatusBarText = $"すべてを選べませんでした: {ex.Message}"; }
+            catch (Exception ex) { Main.StatusBarText = L.F("すべてを選べませんでした: {0}", ex.Message); }
         }
 
         public void ClearSelection() => Selection.Clear();
@@ -481,10 +598,10 @@ namespace EnjoypcMovies.ViewModels
         private async void OnSelectionChanged()
         {
             int n = Selection.Count;
-            SelectionText = n == 0 ? "" : $"{n:N0} 本を選んでいます";
+            SelectionText = n == 0 ? "" : L.F("{0}を選んでいます", L.Videos(n));
             HasSelection = n > 0;
             DetailCard = PrimaryCard;
-            DetailSummary = n > 1 ? $"{n:N0} 本を選んでいます（操作はまとめて効きます）" : "";
+            DetailSummary = n > 1 ? L.F("{0}を選んでいます（操作はまとめて効きます）", L.Videos(n)) : "";
             await RefreshSelectionStateAsync();
         }
 
@@ -524,7 +641,7 @@ namespace EnjoypcMovies.ViewModels
                 if (gen != _selectionGen) return;
                 _selLabelCounts = d;
             }
-            catch (Exception ex) { Main.StatusBarText = $"タグの付き具合を読めませんでした: {ex.Message}"; }
+            catch (Exception ex) { Main.StatusBarText = L.F("タグの付き具合を読めませんでした: {0}", ex.Message); }
             UpdateDetailStates();
         }
 
@@ -551,7 +668,7 @@ namespace EnjoypcMovies.ViewModels
         private bool NeedSelection(List<long> ids)
         {
             if (ids.Count > 0) return true;
-            Main.StatusBarText = "先に一覧で動画を選んでください。";
+            Main.StatusBarText = L.T("先に一覧で動画を選んでください。");
             return false;
         }
 
@@ -563,7 +680,7 @@ namespace EnjoypcMovies.ViewModels
             catch (Exception ex)
             {
                 AppLog.Write($"サーチの操作に失敗しました: {ex}");
-                Main.StatusBarText = $"操作できませんでした: {ex.Message}";
+                Main.StatusBarText = L.F("操作できませんでした: {0}", ex.Message);
             }
             finally { _opGate.Release(); }
         }
@@ -587,6 +704,7 @@ namespace EnjoypcMovies.ViewModels
             int v = Math.Max(0, _perLabel.GetValueOrDefault(labelId) + delta);
             _perLabel[labelId] = v;
             if (_tagNodes.TryGetValue(labelId, out var node)) node.Count = v;
+            if (_pickTags.TryGetValue(labelId, out var pick)) pick.Count = v;
         }
 
         /// <summary>タグ：選んだ動画の全部に付いていれば外し、それ以外は全部に付ける。</summary>
@@ -601,7 +719,7 @@ namespace EnjoypcMovies.ViewModels
                 AdjustLabelCount(label.Id, added ? n : -n);
                 _selLabelCounts[label.Id] = added ? ids.Count : 0;
                 UpdateDetailStates();
-                Main.StatusBarText = added ? $"タグ「{label.Name}」を {n:N0} 本に付けました。" : $"タグ「{label.Name}」を {n:N0} 本から外しました。";
+                Main.StatusBarText = added ? L.F("タグ「{0}」を {1}に付けました。", label.Name, L.Videos(n)) : L.F("タグ「{0}」を {1}から外しました。", label.Name, L.Videos(n));
                 AfterChange();
             });
         }
@@ -618,7 +736,7 @@ namespace EnjoypcMovies.ViewModels
                 AdjustLabelCount(label.Id, n);
                 _selLabelCounts[label.Id] = ids.Count;
                 UpdateDetailStates();
-                Main.StatusBarText = $"タグ「{label.Name}」を {n:N0} 本に付けました。";
+                Main.StatusBarText = L.F("タグ「{0}」を {1}に付けました。", label.Name, L.Videos(n));
                 AfterChange();
             });
         }
@@ -641,7 +759,7 @@ namespace EnjoypcMovies.ViewModels
                 AdjustLabelCount(label.Id, n);
                 _selLabelCounts[label.Id] = ids.Count;
                 UpdateDetailStates();
-                Main.StatusBarText = $"タグ「{label.Name}」を {n:N0} 本に付けました。";
+                Main.StatusBarText = L.F("タグ「{0}」を {1}に付けました。", label.Name, L.Videos(n));
                 AfterChange();
             });
         }
@@ -657,7 +775,7 @@ namespace EnjoypcMovies.ViewModels
                 bool target = !all;
                 int n = await Main.Undo.SetFavoriteAsync(ids, target);
                 Mutate(ids, c => { if (c.IsFavorite == target) return false; c.IsFavorite = target; return true; });
-                Main.StatusBarText = target ? $"{n:N0} 本をお気に入りにしました。" : $"{n:N0} 本をお気に入りから外しました。";
+                Main.StatusBarText = target ? L.F("{0}をお気に入りにしました。", L.Videos(n)) : L.F("{0}をお気に入りから外しました。", L.Videos(n));
                 AfterChange();
             });
         }
@@ -673,7 +791,7 @@ namespace EnjoypcMovies.ViewModels
                 var target = all ? WatchStatus.Unwatched : WatchStatus.PlanToWatch;
                 int n = await Main.Undo.SetStatusAsync(ids, target);
                 Mutate(ids, c => { if (c.Status == target) return false; c.Status = target; return true; });
-                Main.StatusBarText = target == WatchStatus.PlanToWatch ? $"{n:N0} 本を「あとで」にしました。" : $"{n:N0} 本を「あとで」から外しました。";
+                Main.StatusBarText = target == WatchStatus.PlanToWatch ? L.F("{0}を「あとで」にしました。", L.Videos(n)) : L.F("{0}を「あとで」から外しました。", L.Videos(n));
                 AdvanceIfSingle(ids);
                 AfterChange();
             });
@@ -691,8 +809,8 @@ namespace EnjoypcMovies.ViewModels
                 int n = await Main.Undo.SetStatusAsync(ids, target);
                 Mutate(ids, c => { if (c.Status == target) return false; c.Status = target; return true; });
                 Main.StatusBarText = restore
-                    ? $"{n:N0} 本を「いらない」からもどしました。"
-                    : $"{n:N0} 本を「いらない」にしました（元の動画は消えません。Ctrl+Z で戻せます）。";
+                    ? L.F("{0}を「いらない」からもどしました。", L.Videos(n))
+                    : L.F("{0}を「いらない」にしました（元の動画は消えません。Ctrl+Z で戻せます）。", L.Videos(n));
                 AdvanceIfSingle(ids);
                 AfterChange();
             });
@@ -742,6 +860,7 @@ namespace EnjoypcMovies.ViewModels
                 if (ct.IsCancellationRequested) return;
                 _perLabel = counts.PerLabel;
                 foreach (var (id, node) in _tagNodes) node.Count = _perLabel.GetValueOrDefault(id);
+                foreach (var (id, pick) in _pickTags) pick.Count = _perLabel.GetValueOrDefault(id);
             }
             catch (OperationCanceledException) { }
             catch { /* 数え直せなくても、メモリーの数のまま */ }
@@ -758,13 +877,13 @@ namespace EnjoypcMovies.ViewModels
                 catch (Exception ex)
                 {
                     AppLog.Write($"取り消せませんでした: {ex}");
-                    Main.StatusBarText = $"取り消せませんでした（{ex.Message}）。もう一度試せます。";
+                    Main.StatusBarText = L.F("取り消せませんでした（{0}）。もう一度試せます。", ex.Message);
                     return;
                 }
-                if (r == null) { Main.StatusBarText = "取り消すものはありません。"; return; }
+                if (r == null) { Main.StatusBarText = L.T("取り消すものはありません。"); return; }
                 ApplyChangeToCards(r.Applied);
                 await RefreshSelectionStateAsync();
-                Main.StatusBarText = $"取り消しました：{r.Description}";
+                Main.StatusBarText = L.F("取り消しました：{0}", r.Description);
                 AfterChange();
             });
         }
@@ -800,9 +919,9 @@ namespace EnjoypcMovies.ViewModels
                 var item = await Db.CreateSmartFolderAsync(name, SearchText);
                 await ReloadMetaAsync();
                 SelectSmartFolderNode(SmartFolders.FirstOrDefault(n => n.Item.Id == item.Id));
-                Main.StatusBarText = $"スマートフォルダー「{item.Name}」を保存しました。";
+                Main.StatusBarText = L.F("スマートフォルダー「{0}」を保存しました。", item.Name);
             }
-            catch (Exception ex) { Main.StatusBarText = $"保存できませんでした: {ex.Message}"; }
+            catch (Exception ex) { Main.StatusBarText = L.F("保存できませんでした: {0}", ex.Message); }
         }
 
         public async Task RenameSmartFolderAsync(SmartFolderNode node, string name)
@@ -824,7 +943,7 @@ namespace EnjoypcMovies.ViewModels
                 await Db.DeleteSmartFolderAsync(node.Item.Id);
                 if (ReferenceEquals(SelectedSmartFolder, node)) SelectSmartFolderNode(null);
                 await ReloadMetaAsync();
-                Main.StatusBarText = "スマートフォルダーを消しました（動画は消えません）。";
+                Main.StatusBarText = L.T("スマートフォルダーを消しました（動画は消えません）。");
             }
             catch (Exception ex) { Main.StatusBarText = ex.Message; }
         }
