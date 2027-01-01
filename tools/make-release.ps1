@@ -22,20 +22,9 @@ $zipName = if ($Suffix) { "$name-$Suffix.zip" } else { "$name.zip" }
 $stageRoot = Join-Path $OutDir "stage"
 $stage = Join-Path $stageRoot $name
 if (Test-Path -LiteralPath $stageRoot) { Remove-Item -LiteralPath $stageRoot -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-# 1. publish（Release・win-x64・自己完結。ReadyToRun は csproj の Release で入る）
-Write-Host "publish ..."
-& dotnet publish $csproj -c Release -r win-x64 --self-contained true -o $stage -nologo -v q
-if ($LASTEXITCODE -ne 0) { throw "dotnet publish に失敗しました" }
-
-# 2. 文書を入れる（libs・shaders の「ここに置く」案内の txt は配らない）
-Get-ChildItem -LiteralPath $stage -Recurse -File -Filter "README_PLACE_*" | Remove-Item -Force
-foreach ($f in "LICENSE", "THIRD-PARTY-NOTICES.txt", "SOURCE.txt", "README.txt", "README.en.txt") {
-    Copy-Item -LiteralPath (Join-Path $repo $f) -Destination (Join-Path $stage $f) -Force
-}
-Copy-Item -LiteralPath (Join-Path $repo "CHANGELOG.md") -Destination (Join-Path $stage "CHANGELOG.txt") -Force
-Copy-Item -LiteralPath (Join-Path $repo "licenses") -Destination (Join-Path $stage "licenses") -Recurse -Force
+# 1〜2. 中身を作る（publish・文書・licenses。ストア版と共通：tools\stage-release.ps1）
+& (Join-Path $PSScriptRoot "stage-release.ps1") -Stage $stage
 
 # 3. ZIP（中の区切りは / にする。上に版の名前のフォルダーを 1 つ置く）
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null

@@ -8,7 +8,7 @@ It lines up scene thumbnails for each video, so you can check what is inside at 
 - No network access. Video locations, names, play history, and so on stay only in the `data` folder on this PC.
 - The original videos are never moved, deleted, or rewritten.
 - License: **GPL-3.0-or-later** (Copyright (C) 2026 enjoypclife). Free, with no warranty.
-- The only official download page is https://github.com/enjoypclife/enjoypc-movies/releases. Copies distributed anywhere else may have been tampered with, so please do not use them.
+- The only official sources are the GitHub Releases page (ZIP version: https://github.com/enjoypclife/enjoypc-movies/releases) and the Microsoft Store (Store version: https://apps.microsoft.com/detail/9PN5NCDWQQMR). Copies distributed anywhere else may have been tampered with, so please do not use them.
 - The app is available in Japanese and English (see "Language" below).
 
 ## Overview
@@ -84,12 +84,32 @@ Use GitHub Issues. For anything related to security, use a private report as des
 
 ## Installing (for people who just want to use it)
 
-Get the ZIP (`ENJOYPC_MOVIES-1.1.0-win-x64.zip`) from GitHub Releases, extract it, and start `ENJOYPC_MOVIES.exe`.
+Get the ZIP (`ENJOYPC_MOVIES-1.1.1-win-x64.zip`) from GitHub Releases, extract it, and start `ENJOYPC_MOVIES.exe`.
 For details, see `README.en.txt` (English) or `README.txt` (Japanese) inside the ZIP. The first time you start it, it can take tens of seconds to open while Windows checks it for safety. Please just wait.
 If SmartScreen appears, choose "More info" → "Run anyway". There is no signature yet.
 The SHA-256 of the ZIP is written on the Releases page.
 
+## Store version (Microsoft Store)
+
+You can also install the same app from the Microsoft Store (https://apps.microsoft.com/detail/9PN5NCDWQQMR).
+
+- **How to install**: Search for "ENJOYPC MOVIES" in the Store and press "Get". You do not need to extract a ZIP, and there is no SmartScreen "Run anyway" step. The Store updates the app automatically. No administrator rights are needed.
+- **System requirements**: Windows 10 (22H2) or Windows 11, 64-bit. Same as the ZIP version.
+- **Where the data is**: `%LOCALAPPDATA%\ENJOYPC MOVIES\data` (paste this into the File Explorer address bar to open it). It holds your library records, tags, scene thumbnails, settings, backups, and `error.log`. The Store version cannot write to the app folder, so it always uses this place.
+- **Your data stays after you uninstall.** Removing ENJOYPC MOVIES from the Store or from "Settings > Apps > Installed apps" does not delete the `data` folder above. If you install it again, you can continue where you left off.
+- **To remove everything**: (1) Close ENJOYPC MOVIES. (2) Uninstall it in "Settings > Apps > Installed apps". (3) In File Explorer, open `%LOCALAPPDATA%\ENJOYPC MOVIES` and delete the whole folder. Your original videos are not deleted.
+- **Data of the ZIP version**: A ZIP version extracted into an ordinary folder uses the `data` folder next to its exe, so its data is separate from the Store version's. If you put the ZIP version in a place it cannot write to (such as `Program Files`), it uses the same `%LOCALAPPDATA%\ENJOYPC MOVIES\data` as the Store version.
+- **How to copy data from the ZIP version (in an ordinary folder) to the Store version by hand** (it is not copied automatically):
+  1. Close both the ZIP version and the Store version of ENJOYPC MOVIES.
+  2. If you have started the Store version at least once, the folder `%LOCALAPPDATA%\ENJOYPC MOVIES\data` already exists. **Videos and tags you added in the Store version will be lost, so do this only if you have not used it yet.** If the folder exists, move it somewhere else to keep a copy.
+  3. Copy the `data` folder from the ZIP version's folder (where `ENJOYPC_MOVIES.exe` is) into `%LOCALAPPDATA%\ENJOYPC MOVIES\` (the result is `%LOCALAPPDATA%\ENJOYPC MOVIES\data`).
+  4. Start the Store version. If your list appears as before, it worked. You can keep or delete the ZIP version's `data` folder.
+  - Video locations are stored as paths. If you have not moved your videos, they play as before.
+- The "Data from a previous version was found" question of the ZIP version does not appear in the Store version.
+
 ## How to update
+
+This section is about the ZIP version (the Store updates the Store version automatically).
 
 Extract the ZIP of a new version into a **different folder** from the previous one. Do not overwrite the previous version's folder (files that are no longer needed would be left behind, and if something is open, only some files would be updated).
 
@@ -130,4 +150,4 @@ GPL-3.0-or-later (`LICENSE`). Licenses of other software: `THIRD-PARTY-NOTICES.t
 
 ## Other records
 
-How the ZIP is made: `docs/DISTRIBUTION.md`. Changes: `CHANGELOG.md`. Security reports: `SECURITY.md`.
+How the ZIP is made: `docs/DISTRIBUTION.md`. How the Store version (MSIX) is made: `packaging/作り方.md`. Changes: `CHANGELOG.md`. Security reports: `SECURITY.md`.

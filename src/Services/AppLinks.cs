@@ -14,8 +14,11 @@ namespace EnjoypcMovies.Services
         /// <summary>支援のページ（ENJOYPC WIDGETS と同じ）。</summary>
         public const string SupportUrl = "https://enjoypclife.net/tools/support/";
 
-        /// <summary>ヘルプ：サイトの MOVIES のページ。仮の住所。公開の前に、サイトにこのページを作る。</summary>
+        /// <summary>ヘルプ：サイトの MOVIES の使い方のページ。</summary>
         public const string HelpUrl = "https://enjoypclife.net/tools/movies/";
+
+        /// <summary>プライバシーポリシー：サイトの MOVIES 専用のページ（ストアの申請にも同じ住所を書く）。</summary>
+        public const string PrivacyUrl = "https://enjoypclife.net/tools/movies/privacy/";
 
         /// <summary>既定のブラウザで開く。開けなかったら false。</summary>
         public static bool OpenInBrowser(string url)

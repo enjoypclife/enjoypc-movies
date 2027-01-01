@@ -574,7 +574,13 @@
                                     </StackPanel>
 
                                     <TextBlock TextWrapping="Wrap" Foreground="#B9C7D9" Margin="0,12,0,12"
-                                               Text="{l:Tr 'PC の中の動画を一覧・管理・再生するアプリです。アプリは通信しません（「開発を支援する」と「ヘルプ」は、ブラウザでページを開くだけです）。動画ファイルは動かさず、消さず、名前も変えません。'}"/>
+                                               Text="{l:Tr 'PC の中の動画を一覧・管理・再生するアプリです。アプリは通信しません（「開発を支援する」「ヘルプ」「プライバシーポリシー」は、ブラウザでページを開くだけです）。動画ファイルは動かさず、消さず、名前も変えません。'}"/>
+
+                                    <TextBlock Text="{l:Tr 'プライバシー'}" FontWeight="SemiBold" Foreground="#DCE7F7" Margin="0,0,0,4"/>
+                                    <TextBlock TextWrapping="Wrap" Foreground="#B9C7D9" Margin="0,0,0,6"
+                                               Text="{l:Tr 'このアプリは、動画の一覧や設定をこの PC の中にだけ保存し、外へ送りません。'}"/>
+                                    <Button Content="{l:Tr 'プライバシーポリシーを開く（ブラウザ）'}" Click="Privacy_Click" Style="{StaticResource DarkBtn}" HorizontalAlignment="Left" Margin="0,0,0,12"
+                                            AutomationProperties.Name="{l:Tr 'プライバシーポリシー（ブラウザで開きます）'}"/>
 
                                     <TextBlock Text="{l:Tr 'ライセンス'}" FontWeight="SemiBold" Foreground="#DCE7F7" Margin="0,0,0,4"/>
                                     <TextBlock TextWrapping="Wrap" Foreground="#B9C7D9" Margin="0,0,0,12"

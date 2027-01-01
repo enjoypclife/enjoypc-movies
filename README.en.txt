@@ -1,4 +1,4 @@
-ENJOYPC MOVIES 1.1.0  (English)
+ENJOYPC MOVIES 1.1.1  (English)
 =====================================================================
 日本語の説明は README.txt です。 / The Japanese version is README.txt.
 
@@ -8,7 +8,7 @@ It lines up scene thumbnails for each video, so you can check what is inside at 
 - No network access. Video locations, names, play history, and so on stay only in the data folder on this PC.
 - The original videos are never moved, deleted, or rewritten.
 - License: GPL-3.0-or-later (Copyright (C) 2026 enjoypclife). Free, with no warranty.
-- The only official download page is https://github.com/enjoypclife/enjoypc-movies/releases. Copies distributed anywhere else may have been tampered with, so please do not use them.
+- The only official sources are the GitHub Releases page (ZIP version: https://github.com/enjoypclife/enjoypc-movies/releases) and the Microsoft Store (Store version: https://apps.microsoft.com/detail/9PN5NCDWQQMR). Copies distributed anywhere else may have been tampered with, so please do not use them.
 - The app is available in Japanese and English (see "Language" below).
 
 System requirements
@@ -17,6 +17,8 @@ Windows 10 (22H2) or Windows 11, 64-bit.
 Upscaling works on a PC with a GPU (graphics hardware). Without a GPU, upscaling is not available (videos still play normally).
 No administrator rights are needed.
 .NET is included in this ZIP, so you do not need to install it separately.
+
+A Microsoft Store version is also available (https://apps.microsoft.com/detail/9PN5NCDWQQMR . Same app as the ZIP version). For how to install it, where its data is, and how to remove it, see the "Store version" section of README.en.md on GitHub, or the usage page on the website.
 
 How to install
 --------------
@@ -91,12 +93,13 @@ The library of the ZIP version (the data folder) is placed next to the exe. So i
 
 How to update
 -------------
+This section is about the ZIP version (the Store updates the Store version automatically).
 Extract the ZIP of a new version into a different folder from the previous one. Do not overwrite the previous version's folder.
 (If you overwrite, files that are no longer needed would be left behind, and if something is open, only some files would be updated.)
 
 1. Close the previous version of ENJOYPC MOVIES.
 2. Extract the new ZIP next to the previous version's folder (in the same place).
-   Example: ENJOYPC_MOVIES-1.1.0-win-x64 is created next to Documents\ENJOYPC_MOVIES-1.0.0-win-x64.
+   Example: ENJOYPC_MOVIES-1.1.1-win-x64 is created next to Documents\ENJOYPC_MOVIES-1.1.0-win-x64.
 3. Start ENJOYPC_MOVIES.exe of the new version.
    If it says "Data from a previous version of ENJOYPC MOVIES was found", press "Yes"
    (since "No" is selected at first, click "Yes" instead of pressing Enter).

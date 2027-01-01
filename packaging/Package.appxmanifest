@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ストア版（MSIX）の説明書き。作り方は packaging\作り方.md を参照。
+  Identity の Name と Publisher は、Partner Center で予約した値（製品 ID のパッケージ ID、2026-12-20 に予約）。
+  Microsoft Store ID は 9PN5NCDWQQMR。
+  Version は make-msix.ps1 が csproj の Version に合わせて置き換える。
+  テスト用の MSIX（-Test）を作るときだけ、make-msix.ps1 が Publisher をテスト証明書の名前に置き換える（このファイルは変えない）。
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop6 rescap">
+
+  <Identity
+    Name="ENJOYPCTOOLS.ENJOYPCMOVIES"
+    Publisher="CN=59F0F0C1-7EAF-427E-BA91-38FDCEF8C0B7"
+    Version="1.1.1.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>ENJOYPC MOVIES</DisplayName>
+    <PublisherDisplayName>ENJOYPC TOOLS</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <!--
+      データ（%LOCALAPPDATA%\ENJOYPC MOVIES\data）を、パッケージの中に閉じ込めず、ふつうのアプリと同じ本当の場所に書く。
+      アンインストールしても動画の一覧や設定が残る（Program Files などの書けない場所に置いた ZIP 版も、同じ場所を使う）。レジストリは使わないので、RegistryWriteVirtualization は付けない。
+    -->
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+  </Properties>
+
+  <Dependencies>
+    <!-- 10.0.19045.0 = Windows 10 22H2 以上（ffmpeg の対応に合わせる） -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19045.0" MaxVersionTested="10.0.26200.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="ja-jp" />
+    <!-- 画面の文字は英語にも対応。ストアの「対応している言語」に出すため -->
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="EnjoyPCMovies"
+      Executable="ENJOYPC_MOVIES.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="ENJOYPC MOVIES"
+        Description="パソコンの中の動画を、場面の画像つきで一覧にして探せるアプリ"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\MedTile.png"
+        Square44x44Logo="Assets\AppList.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\WideTile.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+</Package>

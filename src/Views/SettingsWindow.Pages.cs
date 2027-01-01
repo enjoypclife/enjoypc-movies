@@ -79,6 +79,8 @@ namespace EnjoypcMovies.Views
 
         private void Help_Click(object sender, RoutedEventArgs e) => OpenLink(AppLinks.HelpUrl);
 
+        private void Privacy_Click(object sender, RoutedEventArgs e) => OpenLink(AppLinks.PrivacyUrl);
+
         private void OpenLink(string url)
         {
             if (AppLinks.OpenInBrowser(url)) return;

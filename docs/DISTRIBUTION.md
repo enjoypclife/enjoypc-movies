@@ -6,6 +6,8 @@
 > **ライセンス・特許の話は、一般的な説明で、専門家の確認ではありません。**
 > 「確かでない」と書いたところは、公式の文で確かめられなかったところです。
 
+> **2026-12-20 の追記**：1.1.1 から Microsoft Store 版（MSIX）も出す。ストア版の作り方は `packaging/作り方.md`。下の「Store は後にする」「Store の列」は、v1.0 のときの下調べと決まりの記録。
+
 ---
 
 ## 0. まとめ（先に結論）
@@ -116,7 +118,7 @@
 
 | | ZIP（持ち運びできる版） | インストーラー（Inno Setup など） | Microsoft Store（MSIX） |
 |---|---|---|---|
-| データの置き場所 | 今の作りそのまま：アプリのフォルダーの `data`。書けない場所（`Program Files` など）に置いたら `%LOCALAPPDATA%\ENJOYPC MOVIES\data` に自動で移る（`AppPaths`） | `Program Files` に入れると書けないので `%LOCALAPPDATA%`。**ユーザーごとの場所（`%LOCALAPPDATA%\Programs`）に入れると、アプリのフォルダーに書けてしまい、アンインストールで `data` が消えるおそれ**→ インストール版の印を見て、初めから `%LOCALAPPDATA%` を使う直しが要る | アプリのフォルダー（`WindowsApps`）は書けない → `%LOCALAPPDATA%` に移る。ただし MSIX では、AppData への書き込みはパッケージ専用の場所に移される（[MSIX の仕組み](https://learn.microsoft.com/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)）→ **アンインストールでデータ（DB・画像）も消える** |
+| データの置き場所 | 今の作りそのまま：アプリのフォルダーの `data`。書けない場所（`Program Files` など）に置いたら `%LOCALAPPDATA%\ENJOYPC MOVIES\data` に自動で移る（`AppPaths`） | `Program Files` に入れると書けないので `%LOCALAPPDATA%`。**ユーザーごとの場所（`%LOCALAPPDATA%\Programs`）に入れると、アプリのフォルダーに書けてしまい、アンインストールで `data` が消えるおそれ**→ インストール版の印を見て、初めから `%LOCALAPPDATA%` を使う直しが要る | アプリのフォルダー（`WindowsApps`）は書けない → `%LOCALAPPDATA%` に移る。ただし MSIX では、AppData への書き込みはパッケージ専用の場所に移される（[MSIX の仕組み](https://learn.microsoft.com/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)）→ **アンインストールでデータ（DB・画像）も消える**（下調べのときの見込み。2026-12-20 に、ファイルの書き込みを移さない作り（`desktop6:FileSystemWriteVirtualization` を切り、`unvirtualizedResources`）にしたので、ストア版のデータは本当の `%LOCALAPPDATA%\ENJOYPC MOVIES\data` に入り、アンインストールしても残る） |
 | 更新のしかた | 新しい ZIP を前の版のとなりの別のフォルダーに広げ、初めて起動したときに前の版の `data` を移す（1.1 から。9-2 の「更新のしかた」）。アプリは通信しないので、更新のお知らせは出さない | 新しいインストーラーを実行 | Store が自動で更新 |
 | ffmpeg などの同梱 | `libs` に入れるだけ。当時の見込みは約 470MB（今の rc4 は、ZIP は約 187.6MiB。9-2） | 同じ | パッケージに入れる（上限 25GB）。子のプロセスとして ffmpeg を起動するのは、ふつうの desktop アプリとしてできる（確かでない。試す） |
 | 署名 | しないと、初めて起動するとき「Windows によって PC が保護されました」が出る（SmartScreen） | 同じ。Store に EXE で出すなら、**信頼された CA の署名が必須** | **Store が署名し直す**ので、自分の証明書は要らない（[MSIX の要件](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/app-package-requirements)） |
@@ -141,7 +143,7 @@
 | ソースの入手先（`SOURCE.txt`） | アプリのソース（GitHub のタグ）、ffmpeg と mpv の正確な版（コミット）と、ソースの写しの場所 | ZIP の中・Releases |
 | プライバシーの説明 | **通信をしない**（コードに通信の部品が無いことを確かめた）。データベースに入るもの（動画の場所・名前・長さ・場面の画像・再生の位置と回数・お気に入りなどの印・タグ・メモ）と、動かなかったときの記録 `error.log`（登録できなかった動画の場所が入ることがある）は、PC の中の `data` だけ。外に送らない | 説明書の中・サイト（Store に出すなら URL が必須） |
 | 変更の記録（`CHANGELOG`） | 版ごとの変更 | ZIP の中・Releases |
-| 「情報」の画面（アプリの中） | 版・ライセンス・使っているソフト（FFmpeg・mpv など）の名前と、ライセンスの一覧を開くボタン | アプリ（段階4 以降の作業で足す） |
+| 「情報」の画面（アプリの中） | 版・ライセンス・使っているソフト（FFmpeg・mpv など）の名前と、ライセンスの一覧を開くボタン | アプリ（設定の「このアプリについて」に足した。1.1.1 でプライバシーポリシーを開くボタンも足した） |
 
 出す先ごとのメモ：
 
@@ -280,6 +282,7 @@ ZIP は手で作らず、このスクリプトで作る（PowerShell。管理者
   - 前の版を開いたままだと移せない。そのときは何も変えずに案内を出して閉じる（次の起動でまた聞く）。
   - 聞かれないときの手での移し方は、README の「更新のしかた」。
   - 1.1.0 で足したこと（2026-12-18、code-check の直し）：確かめの窓の初めの選択は「いいえ」（Enter で移さない）。この版のフォルダーを中に含むフォルダー（新しい版を前の版の中に広げたとき）は候補にしない。
+- **1.1.1**（2026-12-20）：`ENJOYPC_MOVIES-1.1.1-win-x64.zip` は 196,811,568 バイト（約 187.7MiB）、SHA-256 `8cd8e16f097cb7e213bffae71b34f383a63e7352c02cb9a4a8f2ffa843329ed9`、ファイル 313 個（1.1.0 と同じ数。置き場所：`release-out\`、git の外）。Microsoft Store 版（MSIX）と同じ中身。作り直したら、こことサイトの `movies-release.ts` を直す。
 - **1.1.0**（2026-12-18）：`ENJOYPC_MOVIES-1.1.0-win-x64.zip` は 196,810,581 バイト（約 187.7MiB）、SHA-256 `6c9ff2557c988c1dc4a0683302d3d12aa736e56c19bd9d5052365b6eb8c2d9fc`、ファイル 313 個（1.0.0 より `README.en.txt` が 1 つ多い。置き場所：`release-out\`、git の外）。作り直したら、こことサイトの `movies-release.ts` を直す。
 - 1.0.0 で公開した ZIP は 196,708,457 バイト、SHA-256 `9fc29ea6eeb7390912d706d8f5ba319b0b558ee4cadc88955c263ba1aa30097a`（GitHub の Release と同じ）。
 - 中の並びは rc2・rc3・rc4 で同じ（ファイル 312 個。ファイルの名前の一覧が同じことを確かめた）。`README.md`・`SECURITY.md` は ZIP に入れない。
